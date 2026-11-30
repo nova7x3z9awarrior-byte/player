@@ -1,8 +1,5 @@
 plugins {
   alias(libs.plugins.android.application)
-  alias(libs.plugins.kotlin.compose)
-  alias(libs.plugins.google.devtools.ksp)
-  alias(libs.plugins.secrets)
 }
 
 android {
@@ -39,8 +36,9 @@ android {
 
   buildTypes {
     release {
-      isCrunchPngs = false
-      isMinifyEnabled = false
+      isCrunchPngs = true
+      isMinifyEnabled = true
+      isShrinkResources = true
       proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
       // Do not remove or modify this signingConfig assignment. It is necessary for Android apps in
       // AI Studio.
@@ -57,7 +55,6 @@ android {
     targetCompatibility = JavaVersion.VERSION_17
   }
   buildFeatures {
-    compose = true
     buildConfig = true
   }
   testOptions { unitTests { isIncludeAndroidResources = true } }
@@ -67,19 +64,15 @@ android {
   }
 }
 
-secrets {
-  propertiesFileName = ".env"
-  defaultPropertiesFileName = ".env.example"
-  ignoreList.add("FIREBASE_APPCHECK_DEBUG_TOKEN")
-}
-
 dependencies {
   implementation("androidx.appcompat:appcompat:1.7.0")
   implementation("com.google.android.material:material:1.12.0")
   implementation("androidx.recyclerview:recyclerview:1.3.2")
   implementation("androidx.biometric:biometric:1.1.0")
+  implementation("androidx.core:core:1.18.0")
   implementation("org.videolan.android:libvlc-all:3.5.1")
-  implementation(libs.androidx.core.ktx)
+  // Unused dependencies removed/commented out to reduce APK size:
+  // implementation(libs.androidx.core.ktx)
 
   testImplementation(libs.androidx.core)
   testImplementation(libs.androidx.junit)

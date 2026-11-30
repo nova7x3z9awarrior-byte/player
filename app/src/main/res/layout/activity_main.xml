@@ -458,31 +458,32 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:padding="14dp">
+            android:paddingVertical="6dp">
 
             <LinearLayout
                 android:id="@+id/btnTabVault"
                 android:layout_width="match_parent"
-                android:layout_height="70dp"
-                android:background="@drawable/bg_card_dark"
-                android:foreground="?attr/selectableItemBackground"
+                android:layout_height="wrap_content"
+                android:background="?attr/selectableItemBackground"
                 android:gravity="center_vertical"
+                android:minHeight="68dp"
                 android:orientation="horizontal"
-                android:paddingHorizontal="14dp">
+                android:paddingHorizontal="16dp"
+                android:paddingVertical="10dp">
 
                 <ImageView
-                    android:layout_width="42dp"
-                    android:layout_height="42dp"
-                    android:background="@drawable/bg_icon_badge"
+                    android:id="@+id/ivTabVaultIcon"
+                    android:layout_width="26dp"
+                    android:layout_height="26dp"
+                    android:layout_marginStart="4dp"
                     android:contentDescription="@null"
-                    android:padding="10dp"
                     android:src="@drawable/ic_vault"
                     app:tint="@color/nexa_blue_light" />
 
                 <LinearLayout
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="14dp"
+                    android:layout_marginStart="18dp"
                     android:layout_weight="1"
                     android:orientation="vertical">
 
@@ -491,8 +492,7 @@
                         android:layout_height="wrap_content"
                         android:text="Private Folder"
                         android:textColor="@color/nexa_text_primary"
-                        android:textSize="15sp"
-                        android:textStyle="bold" />
+                        android:textSize="15.5sp" />
 
                     <TextView
                         android:layout_width="wrap_content"
@@ -500,7 +500,7 @@
                         android:layout_marginTop="2dp"
                         android:text="PIN &amp; AES-256 encrypted storage"
                         android:textColor="@color/nexa_text_secondary"
-                        android:textSize="12sp" />
+                        android:textSize="12.5sp" />
                 </LinearLayout>
 
                 <ImageView
@@ -513,27 +513,27 @@
             <LinearLayout
                 android:id="@+id/btnTabSettings"
                 android:layout_width="match_parent"
-                android:layout_height="70dp"
-                android:layout_marginTop="10dp"
-                android:background="@drawable/bg_card_dark"
-                android:foreground="?attr/selectableItemBackground"
+                android:layout_height="wrap_content"
+                android:background="?attr/selectableItemBackground"
                 android:gravity="center_vertical"
+                android:minHeight="68dp"
                 android:orientation="horizontal"
-                android:paddingHorizontal="14dp">
+                android:paddingHorizontal="16dp"
+                android:paddingVertical="10dp">
 
                 <ImageView
-                    android:layout_width="42dp"
-                    android:layout_height="42dp"
-                    android:background="@drawable/bg_icon_badge"
+                    android:id="@+id/ivTabSettingsIcon"
+                    android:layout_width="26dp"
+                    android:layout_height="26dp"
+                    android:layout_marginStart="4dp"
                     android:contentDescription="@null"
-                    android:padding="10dp"
                     android:src="@drawable/ic_settings"
                     app:tint="@color/nexa_blue_light" />
 
                 <LinearLayout
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="14dp"
+                    android:layout_marginStart="18dp"
                     android:layout_weight="1"
                     android:orientation="vertical">
 
@@ -542,8 +542,7 @@
                         android:layout_height="wrap_content"
                         android:text="Player Settings &amp; Customize"
                         android:textColor="@color/nexa_text_primary"
-                        android:textSize="15sp"
-                        android:textStyle="bold" />
+                        android:textSize="15.5sp" />
 
                     <TextView
                         android:layout_width="wrap_content"
@@ -551,7 +550,7 @@
                         android:layout_marginTop="2dp"
                         android:text="Accent theme, layout, gestures, subtitles &amp; decoder"
                         android:textColor="@color/nexa_text_secondary"
-                        android:textSize="12sp" />
+                        android:textSize="12.5sp" />
                 </LinearLayout>
 
                 <ImageView

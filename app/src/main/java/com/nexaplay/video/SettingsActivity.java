@@ -118,10 +118,10 @@ public class SettingsActivity extends AppCompatActivity {
     private void addH(String t) {
         TextView tv = new TextView(this);
         tv.setText(t);
-        tv.setTextColor(0xFF60A5FA);
+        tv.setTextColor(prefs.getAccentColor());
         tv.setTextSize(11.5f);
         tv.setTypeface(Typeface.DEFAULT_BOLD);
-        tv.setPadding(UiHelper.dp(this, 6), UiHelper.dp(this, 16), UiHelper.dp(this, 6), UiHelper.dp(this, 6));
+        tv.setPadding(UiHelper.dp(this, 16), UiHelper.dp(this, 18), UiHelper.dp(this, 16), UiHelper.dp(this, 6));
         tv.setTag(t);
         container.addView(tv);
         rows.add(tv);
@@ -129,17 +129,20 @@ public class SettingsActivity extends AppCompatActivity {
 
     private LinearLayout card() {
         LinearLayout r = new LinearLayout(this);
-        r.setBackgroundResource(R.drawable.bg_card_dark);
+        android.util.TypedValue tvAttr = new android.util.TypedValue();
+        getTheme().resolveAttribute(android.R.attr.selectableItemBackground, tvAttr, true);
+        r.setBackgroundResource(tvAttr.resourceId);
         r.setGravity(Gravity.CENTER_VERTICAL);
-        r.setMinimumHeight(UiHelper.dp(this, 56));
+        r.setMinimumHeight(UiHelper.dp(this, 58));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
-        lp.setMargins(0, UiHelper.dp(this, 3.5f), 0, UiHelper.dp(this, 3.5f));
         r.setLayoutParams(lp);
-        r.setPadding(UiHelper.dp(this, 16), UiHelper.dp(this, 12), UiHelper.dp(this, 14), UiHelper.dp(this, 12));
+        r.setPadding(UiHelper.dp(this, 16), UiHelper.dp(this, 12), UiHelper.dp(this, 16), UiHelper.dp(this, 12));
         return r;
     }
 
     private void addS(String t, String s, boolean def, java.util.function.Consumer<Boolean> cb) {
+        int accent = prefs.getAccentColor();
+        int accentSoft = prefs.getAccentSoftColor();
         LinearLayout r = card();
         r.setOrientation(LinearLayout.HORIZONTAL);
         LinearLayout c = new LinearLayout(this);
@@ -148,17 +151,17 @@ public class SettingsActivity extends AppCompatActivity {
         clp.setMarginEnd(UiHelper.dp(this, 12));
         c.setLayoutParams(clp);
         TextView t1 = new TextView(this);
-        t1.setText(t); t1.setTextColor(0xFFF3F4F6); t1.setTextSize(14.5f); t1.setTypeface(Typeface.DEFAULT_BOLD);
+        t1.setText(t); t1.setTextColor(0xFFF3F4F6); t1.setTextSize(15f);
         TextView t2 = new TextView(this);
-        t2.setText(s); t2.setTextColor(0xFF9CA3AF); t2.setTextSize(12f);
+        t2.setText(s); t2.setTextColor(0xFF9CA3AF); t2.setTextSize(12.5f);
         c.addView(t1); c.addView(t2);
         Switch sw = new Switch(this);
         sw.setChecked(def);
-        sw.setThumbTintList(ColorStateList.valueOf(def ? 0xFF3B82F6 : 0xFF9CA3AF));
-        sw.setTrackTintList(ColorStateList.valueOf(def ? 0xFF1F3256 : 0xFF2B3140));
+        sw.setThumbTintList(ColorStateList.valueOf(def ? accent : 0xFF9CA3AF));
+        sw.setTrackTintList(ColorStateList.valueOf(def ? accentSoft : 0xFF232836));
         sw.setOnCheckedChangeListener((b, chk) -> {
-            sw.setThumbTintList(ColorStateList.valueOf(chk ? 0xFF3B82F6 : 0xFF9CA3AF));
-            sw.setTrackTintList(ColorStateList.valueOf(chk ? 0xFF1F3256 : 0xFF2B3140));
+            sw.setThumbTintList(ColorStateList.valueOf(chk ? accent : 0xFF9CA3AF));
+            sw.setTrackTintList(ColorStateList.valueOf(chk ? accentSoft : 0xFF232836));
             cb.accept(chk);
         });
         r.addView(c); r.addView(sw);
@@ -168,16 +171,17 @@ public class SettingsActivity extends AppCompatActivity {
     }
 
     private void addC(String t, String[] o, int cur, java.util.function.IntConsumer cb) {
+        int accent = prefs.getAccentColor();
         LinearLayout r = card();
         r.setOrientation(LinearLayout.HORIZONTAL);
         TextView t1 = new TextView(this);
-        t1.setText(t); t1.setTextColor(0xFFF3F4F6); t1.setTextSize(14.5f); t1.setTypeface(Typeface.DEFAULT_BOLD);
+        t1.setText(t); t1.setTextColor(0xFFF3F4F6); t1.setTextSize(15f);
         LinearLayout.LayoutParams t1lp = new LinearLayout.LayoutParams(0, -2, 1f);
         t1lp.setMarginEnd(UiHelper.dp(this, 12));
         t1.setLayoutParams(t1lp);
         TextView t2 = new TextView(this);
         t2.setText(o[Math.max(0, Math.min(cur, o.length - 1))]);
-        t2.setTextColor(0xFF60A5FA); t2.setTextSize(12.5f); t2.setTypeface(Typeface.DEFAULT_BOLD);
+        t2.setTextColor(accent); t2.setTextSize(13f); t2.setTypeface(Typeface.DEFAULT_BOLD);
         r.addView(t1); r.addView(t2);
         r.setTag(t);
         r.setOnClickListener(v -> UiHelper.showDialog(UiHelper.dialogBuilder(this).setTitle(t).setItems(o, (d, w) -> { t2.setText(o[w]); cb.accept(w); })));
@@ -189,9 +193,9 @@ public class SettingsActivity extends AppCompatActivity {
         LinearLayout r = card();
         r.setOrientation(LinearLayout.VERTICAL);
         TextView t1 = new TextView(this);
-        t1.setText(t); t1.setTextColor(0xFFF3F4F6); t1.setTextSize(14.5f); t1.setTypeface(Typeface.DEFAULT_BOLD);
+        t1.setText(t); t1.setTextColor(0xFFF3F4F6); t1.setTextSize(15f);
         TextView t2 = new TextView(this);
-        t2.setText(s); t2.setTextColor(0xFF60A5FA); t2.setTextSize(12f);
+        t2.setText(s); t2.setTextColor(prefs.getAccentColor()); t2.setTextSize(12.5f);
         r.addView(t1); r.addView(t2);
         r.setTag(t + " " + s);
         r.setOnClickListener(v -> a.run());
@@ -203,9 +207,9 @@ public class SettingsActivity extends AppCompatActivity {
         LinearLayout r = card();
         r.setOrientation(LinearLayout.VERTICAL);
         TextView t1 = new TextView(this);
-        t1.setText(t); t1.setTextColor(0xFFF3F4F6); t1.setTextSize(14.5f); t1.setTypeface(Typeface.DEFAULT_BOLD);
+        t1.setText(t); t1.setTextColor(0xFFF3F4F6); t1.setTextSize(15f);
         TextView t2 = new TextView(this);
-        t2.setText(s); t2.setTextColor(0xFF9CA3AF); t2.setTextSize(12f);
+        t2.setText(s); t2.setTextColor(0xFF9CA3AF); t2.setTextSize(12.5f);
         r.addView(t1); r.addView(t2);
         r.setTag(t + " " + s);
         container.addView(r);

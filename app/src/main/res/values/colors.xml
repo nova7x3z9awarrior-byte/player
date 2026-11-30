@@ -2,8 +2,8 @@
 <resources>
     <color name="nexa_bg">#0E1015</color>
     <color name="nexa_bar">#11141B</color>
-    <color name="nexa_surface">#181C26</color>
-    <color name="nexa_surface_elevated">#1D2230</color>
+    <color name="nexa_surface">#161922</color>
+    <color name="nexa_surface_elevated">#161922</color>
     <color name="nexa_badge_bg">#212737</color>
     <color name="nexa_border">#232938</color>
     <color name="nexa_blue">#4A89F3</color>

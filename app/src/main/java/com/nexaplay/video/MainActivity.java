@@ -344,6 +344,14 @@ public class MainActivity extends AppCompatActivity {
         fabBg.setCornerRadius(UiHelper.dp(this, 24));
         fabResumePill.setBackground(fabBg);
         scanProgressBar.setIndeterminateTintList(ColorStateList.valueOf(accent));
+        multiSelectBar.setBackgroundColor(accentSoft);
+        ((TextView) findViewById(R.id.btnBatchFav)).setTextColor(accent);
+        ((TextView) findViewById(R.id.btnBatchPlaylist)).setTextColor(accent);
+        ((TextView) findViewById(R.id.btnBatchVault)).setTextColor(accent);
+        ImageView tabVaultIcon = findViewById(R.id.ivTabVaultIcon);
+        ImageView tabSettingsIcon = findViewById(R.id.ivTabSettingsIcon);
+        if (tabVaultIcon != null) tabVaultIcon.setImageTintList(ColorStateList.valueOf(accent));
+        if (tabSettingsIcon != null) tabSettingsIcon.setImageTintList(ColorStateList.valueOf(accent));
 
         GradientDrawable pillBg = new GradientDrawable();
         pillBg.setColor(accentSoft);
@@ -956,10 +964,20 @@ public class MainActivity extends AppCompatActivity {
         View v = getLayoutInflater().inflate(R.layout.dialog_sort, null);
         bs.setContentView(v);
         UiHelper.setupBottomSheet(bs);
+        int accent = prefs.getAccentColor();
         RadioGroup rgF = v.findViewById(R.id.rgSortField), rgO = v.findViewById(R.id.rgSortOrder);
+        ColorStateList radioTint = ColorStateList.valueOf(accent);
+        for (int id : new int[]{R.id.rbName, R.id.rbDate, R.id.rbLength, R.id.rbSize, R.id.rbAsc, R.id.rbDesc}) {
+            ((android.widget.RadioButton) v.findViewById(id)).setButtonTintList(radioTint);
+        }
+        TextView btnDone = v.findViewById(R.id.btnSortDone);
+        GradientDrawable doneBg = new GradientDrawable();
+        doneBg.setColor(accent);
+        doneBg.setCornerRadius(UiHelper.dp(this, 22));
+        btnDone.setBackground(doneBg);
         rgF.check(sortMode == 1 ? R.id.rbDate : sortMode == 2 ? R.id.rbLength : sortMode == 3 ? R.id.rbSize : R.id.rbName);
         rgO.check(sortAsc ? R.id.rbAsc : R.id.rbDesc);
-        v.findViewById(R.id.btnSortDone).setOnClickListener(btn -> {
+        btnDone.setOnClickListener(btn -> {
             int fid = rgF.getCheckedRadioButtonId();
             sortMode = fid == R.id.rbDate ? 1 : fid == R.id.rbLength ? 2 : fid == R.id.rbSize ? 3 : 0;
             sortAsc = rgO.getCheckedRadioButtonId() == R.id.rbAsc;

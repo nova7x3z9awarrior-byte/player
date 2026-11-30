@@ -37,7 +37,6 @@
         <item name="colorSurface">@color/nexa_surface_elevated</item>
         <item name="colorOnSurface">@color/nexa_text_primary</item>
         <item name="android:windowBackground">@drawable/bg_dialog_rounded</item>
-        <item name="android:background">@color/nexa_surface_elevated</item>
         <item name="android:textColorPrimary">@color/nexa_text_primary</item>
         <item name="android:textColorSecondary">@color/nexa_text_secondary</item>
         <item name="buttonBarPositiveButtonStyle">@style/NexaDialogBtn</item>
@@ -63,6 +62,7 @@
         <item name="android:colorBackground">@color/nexa_surface_elevated</item>
         <item name="android:textColorPrimary">@color/nexa_text_primary</item>
         <item name="android:textColor">@color/nexa_text_primary</item>
+        <item name="android:popupBackground">@drawable/bg_popup_dark</item>
         <item name="android:popupMenuStyle">@style/NexaPopupMenu</item>
         <item name="popupMenuStyle">@style/NexaPopupMenu</item>
     </style>

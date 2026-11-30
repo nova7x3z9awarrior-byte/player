@@ -139,7 +139,7 @@ final class UiHelper {
         if (valueBadge != null && !valueBadge.isEmpty()) {
             TextView tvVal = new TextView(ctx);
             tvVal.setText(valueBadge);
-            tvVal.setTextColor(0xFF60A5FA);
+            tvVal.setTextColor(new PrefsManager(ctx).getAccentColor());
             tvVal.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
             tvVal.setTypeface(Typeface.DEFAULT_BOLD);
             row.addView(tvVal);

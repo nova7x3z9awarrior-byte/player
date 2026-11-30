@@ -81,6 +81,15 @@ public class VaultActivity extends AppCompatActivity {
         recycler.setLayoutManager(new LinearLayoutManager(this));
         btnConfirmEncrypt = findViewById(R.id.btnConfirmEncrypt);
         fabAdd = findViewById(R.id.fabVaultAdd);
+        int accent = prefs.getAccentColor();
+        btnForgotPin.setTextColor(accent);
+        android.widget.ImageView ivHero = findViewById(R.id.ivVaultHero);
+        if (ivHero != null) ivHero.setImageTintList(android.content.res.ColorStateList.valueOf(accent));
+        fabAdd.setBackgroundTintList(android.content.res.ColorStateList.valueOf(accent));
+        GradientDrawable btnBg = new GradientDrawable();
+        btnBg.setColor(accent);
+        btnBg.setCornerRadius(UiHelper.dp(this, 24));
+        btnConfirmEncrypt.setBackground(btnBg);
         findViewById(R.id.btnVaultBack).setOnClickListener(v -> onBackPressed());
         findViewById(R.id.btnVaultInfo).setOnClickListener(v -> UiHelper.showDialog(UiHelper.dialogBuilder(this)
                 .setTitle("Private Folder")
@@ -129,7 +138,7 @@ public class VaultActivity extends AppCompatActivity {
         int keyH = UiHelper.dp(this, 50);
         int margin = UiHelper.dp(this, 5);
         int radius = UiHelper.dp(this, 12);
-        int stroke = UiHelper.dp(this, 1);
+        int accent = prefs.getAccentColor();
         String[][] keys = {{"1","2","3"},{"4","5","6"},{"7","8","9"},{"C","0","⌫"}};
         for (String[] row : keys) {
             LinearLayout r = new LinearLayout(this);
@@ -137,13 +146,12 @@ public class VaultActivity extends AppCompatActivity {
                 TextView t = new TextView(this);
                 t.setText(k);
                 t.setTextSize(k.equals("C") ? 15.5f : 19.5f);
-                t.setTextColor(k.equals("⌫") ? 0xFF60A5FA : k.equals("C") ? 0xFF9CA3AF : Color.WHITE);
+                t.setTextColor(k.equals("⌫") ? accent : k.equals("C") ? 0xFF9CA3AF : Color.WHITE);
                 t.setTypeface(Typeface.DEFAULT_BOLD);
                 t.setGravity(Gravity.CENTER);
                 GradientDrawable gd = new GradientDrawable();
-                gd.setColor(0xFF181C26);
+                gd.setColor(0xFF161922);
                 gd.setCornerRadius(radius);
-                gd.setStroke(stroke, 0xFF262D3D);
                 t.setBackground(gd);
                 LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, keyH, 1f);
                 lp.setMargins(margin, margin, margin, margin);
@@ -173,10 +181,17 @@ public class VaultActivity extends AppCompatActivity {
     }
 
     private void updateBoxes() {
+        GradientDrawable activeBox = new GradientDrawable();
+        activeBox.setColor(prefs.getAccentSoftColor());
+        activeBox.setCornerRadius(UiHelper.dp(this, 12));
         for (int i = 0; i < 4; i++) {
             boolean filled = i < entered.length();
             boxes[i].setText(filled ? "●" : "");
-            boxes[i].setBackgroundResource(filled || i == entered.length() ? R.drawable.bg_pin_box_active : R.drawable.bg_pin_box);
+            if (filled || i == entered.length()) {
+                boxes[i].setBackground(activeBox.getConstantState().newDrawable());
+            } else {
+                boxes[i].setBackgroundResource(R.drawable.bg_pin_box);
+            }
         }
     }
 

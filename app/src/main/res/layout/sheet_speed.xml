@@ -60,9 +60,9 @@
     <TextView
         android:id="@+id/btnSpeedReset"
         android:layout_width="match_parent"
-        android:layout_height="42dp"
+        android:layout_height="44dp"
         android:layout_marginTop="14dp"
-        android:background="@drawable/bg_card_dark"
+        android:background="@drawable/bg_chip_pill"
         android:gravity="center"
         android:text="Reset to 1.0x Normal"
         android:textColor="#E5E7EB"

@@ -10,7 +10,7 @@
         android:id="@+id/vaultTopBar"
         android:layout_width="match_parent"
         android:layout_height="56dp"
-        android:background="@color/nexa_bar"
+        android:background="@color/nexa_bg"
         android:gravity="center_vertical"
         android:orientation="horizontal"
         android:paddingHorizontal="10dp">
@@ -47,18 +47,11 @@
             android:src="@drawable/ic_info" />
     </LinearLayout>
 
-    <View
-        android:id="@+id/vaultDivider"
-        android:layout_width="match_parent"
-        android:layout_height="1dp"
-        android:layout_below="@id/vaultTopBar"
-        android:background="@color/nexa_border" />
-
     <ScrollView
         android:id="@+id/pinArea"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:layout_below="@id/vaultDivider"
+        android:layout_below="@id/vaultTopBar"
         android:fillViewport="true">
 
         <LinearLayout
@@ -71,11 +64,11 @@
             android:paddingBottom="16dp">
 
             <ImageView
-                android:layout_width="50dp"
-                android:layout_height="50dp"
-                android:background="@drawable/bg_icon_badge"
+                android:id="@+id/ivVaultHero"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
                 android:contentDescription="@null"
-                android:padding="12dp"
+                android:padding="4dp"
                 android:src="@drawable/ic_vault"
                 app:tint="@color/nexa_blue_light" />
 
@@ -174,7 +167,7 @@
         android:id="@+id/vaultContentArea"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:layout_below="@id/vaultDivider"
+        android:layout_below="@id/vaultTopBar"
         android:visibility="gone">
 
         <TextView
