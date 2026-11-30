@@ -1,6 +1,5 @@
 package com.nexaplay.video;
 
-import android.app.AlertDialog;
 import android.app.ProgressDialog;
 import android.content.ContentUris;
 import android.content.Intent;
@@ -81,19 +80,22 @@ public class VaultActivity extends AppCompatActivity {
         btnConfirmEncrypt = findViewById(R.id.btnConfirmEncrypt);
         fabAdd = findViewById(R.id.fabVaultAdd);
         findViewById(R.id.btnVaultBack).setOnClickListener(v -> onBackPressed());
-        findViewById(R.id.btnVaultInfo).setOnClickListener(v -> new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
-                .setTitle("Private Folder").setMessage("Videos here are encrypted with AES-256 and hidden from all gallery apps.")
-                .setPositiveButton("OK", null).show());
-        btnForgotPin.setOnClickListener(v -> new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
-                .setTitle("Reset PIN").setMessage("Verify with biometrics to set a new PIN.")
+        findViewById(R.id.btnVaultInfo).setOnClickListener(v -> UiHelper.showDialog(UiHelper.dialogBuilder(this)
+                .setTitle("Private Folder")
+                .setMessage("Videos here are encrypted with AES-256 and hidden from all gallery apps.")
+                .setPositiveButton("OK", null)));
+        btnForgotPin.setOnClickListener(v -> UiHelper.showDialog(UiHelper.dialogBuilder(this)
+                .setTitle("Reset PIN")
+                .setMessage("Verify with biometrics to set a new PIN.")
                 .setPositiveButton("Use Biometric", (d, w) -> tryBiometric(true))
-                .setNegativeButton("Cancel", null).show());
+                .setNegativeButton("Cancel", null)));
         fabAdd.setOnClickListener(v -> {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && !Environment.isExternalStorageManager()) {
-                new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
-                        .setTitle("Enable Instant Locking").setMessage("Grant All Files Access for instant locking.")
+                UiHelper.showDialog(UiHelper.dialogBuilder(this)
+                        .setTitle("Enable Instant Locking")
+                        .setMessage("Grant All Files Access for instant locking.")
                         .setPositiveButton("Allow", (d, w) -> startActivity(new Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, Uri.parse("package:" + getPackageName()))))
-                        .setNegativeButton("Skip", (d, w) -> { inPickerFolders = true; openPickerFolder = null; pickedPaths.clear(); renderVaultView(); }).show();
+                        .setNegativeButton("Skip", (d, w) -> { inPickerFolders = true; openPickerFolder = null; pickedPaths.clear(); renderVaultView(); }));
             } else {
                 inPickerFolders = true; openPickerFolder = null; pickedPaths.clear(); renderVaultView();
             }
@@ -122,24 +124,27 @@ public class VaultActivity extends AppCompatActivity {
 
     private void buildKeypad() {
         LinearLayout kp = findViewById(R.id.pinKeypad);
-        float d = getResources().getDisplayMetrics().density;
+        int keyH = UiHelper.dp(this, 50);
+        int margin = UiHelper.dp(this, 5);
+        int radius = UiHelper.dp(this, 12);
+        int stroke = UiHelper.dp(this, 1);
         String[][] keys = {{"1","2","3"},{"4","5","6"},{"7","8","9"},{"C","0","⌫"}};
         for (String[] row : keys) {
             LinearLayout r = new LinearLayout(this);
             for (String k : row) {
                 TextView t = new TextView(this);
                 t.setText(k);
-                t.setTextSize(k.equals("C") ? 16 : 20);
+                t.setTextSize(k.equals("C") ? 15.5f : 19.5f);
                 t.setTextColor(k.equals("⌫") ? 0xFF60A5FA : k.equals("C") ? 0xFF9CA3AF : Color.WHITE);
                 t.setTypeface(Typeface.DEFAULT_BOLD);
                 t.setGravity(Gravity.CENTER);
                 GradientDrawable gd = new GradientDrawable();
-                gd.setColor(0xFF151822);
-                gd.setCornerRadius(14 * d);
-                gd.setStroke((int) d, 0xFF232939);
+                gd.setColor(0xFF181C26);
+                gd.setCornerRadius(radius);
+                gd.setStroke(stroke, 0xFF262D3D);
                 t.setBackground(gd);
-                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, (int)(54 * d), 1f);
-                lp.setMargins((int)(5 * d), (int)(5 * d), (int)(5 * d), (int)(5 * d));
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, keyH, 1f);
+                lp.setMargins(margin, margin, margin, margin);
                 t.setOnClickListener(v -> onKey(k));
                 r.addView(t, lp);
             }
@@ -183,9 +188,9 @@ public class VaultActivity extends AppCompatActivity {
                 btnConfirmEncrypt.setVisibility(View.GONE);
                 ArrayList<FolderItem> folders = MainActivity.getCachedFolders(this);
                 tvVaultEmpty.setVisibility(folders.isEmpty() ? View.VISIBLE : View.GONE);
-                recycler.setAdapter(new FolderAdapter(folders, prefs, new FolderAdapter.OnFolderClick() {
+                recycler.setAdapter(new FolderAdapter(folders, prefs, false, new FolderAdapter.OnFolderClick() {
                     @Override public void onClick(FolderItem f) { openPickerFolder = f; renderVaultView(); }
-                    @Override public void onMore(FolderItem f) {}
+                    @Override public void onMore(FolderItem f, View anchor) {}
                 }));
             } else {
                 tvVaultTitle.setText(openPickerFolder.name);
@@ -194,7 +199,7 @@ public class VaultActivity extends AppCompatActivity {
                 btnConfirmEncrypt.setText("Encrypt Selected (" + pickedPaths.size() + ")");
                 recycler.setAdapter(new VideoAdapter(openPickerFolder.videos, pickedPaths, prefs, true, false, new VideoAdapter.OnVideoAction() {
                     @Override public void onPlay(int pos) {}
-                    @Override public void onMore(VideoItem item) {}
+                    @Override public void onMore(VideoItem item, View anchor) {}
                     @Override public void onToggleSelect(VideoItem item) {
                         if (pickedPaths.contains(item.path)) pickedPaths.remove(item.path); else pickedPaths.add(item.path);
                         btnConfirmEncrypt.setText("Encrypt Selected (" + pickedPaths.size() + ")");
@@ -217,8 +222,8 @@ public class VaultActivity extends AppCompatActivity {
                 PlaylistHolder.startInBg = false;
                 startActivity(new Intent(VaultActivity.this, PlayerActivity.class));
             }
-            @Override public void onMore(VideoItem item) {
-                PopupMenu pm = new PopupMenu(VaultActivity.this, recycler);
+            @Override public void onMore(VideoItem item, View anchor) {
+                PopupMenu pm = UiHelper.popupMenu(VaultActivity.this, anchor);
                 pm.getMenu().add(0, 1, 0, "Unlock & Restore");
                 pm.getMenu().add(0, 2, 1, "Delete Permanently");
                 pm.setOnMenuItemClickListener(m -> {

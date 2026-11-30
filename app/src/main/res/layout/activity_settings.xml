@@ -3,44 +3,45 @@
     android:id="@+id/settingsRoot"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#0C0E12"
+    android:background="@color/nexa_bg"
     android:orientation="vertical">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="56dp"
-        android:background="#11141B"
+        android:background="@color/nexa_bar"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:paddingHorizontal="12dp">
+        android:paddingHorizontal="10dp">
 
         <ImageView
             android:id="@+id/btnSettingsBack"
-            android:layout_width="40dp"
-            android:layout_height="40dp"
+            android:layout_width="44dp"
+            android:layout_height="44dp"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:contentDescription="@string/cd_back"
-            android:padding="8dp"
+            android:padding="10dp"
             android:src="@drawable/ic_back" />
 
         <TextView
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginStart="8dp"
+            android:layout_marginStart="6dp"
             android:layout_weight="1"
             android:text="Settings"
-            android:textColor="#F3F4F6"
+            android:textColor="@color/nexa_text_primary"
             android:textSize="18.5sp"
             android:textStyle="bold" />
 
         <TextView
             android:id="@+id/btnResetSettings"
             android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
+            android:layout_height="44dp"
             android:background="?attr/selectableItemBackground"
-            android:padding="10dp"
+            android:gravity="center"
+            android:paddingHorizontal="12dp"
             android:text="Reset"
-            android:textColor="#F87171"
+            android:textColor="@color/nexa_danger"
             android:textSize="13.5sp"
             android:textStyle="bold" />
     </LinearLayout>
@@ -48,33 +49,51 @@
     <View
         android:layout_width="match_parent"
         android:layout_height="1dp"
-        android:background="#1E232E" />
+        android:background="@color/nexa_border" />
 
     <EditText
         android:id="@+id/etSearchSettings"
         android:layout_width="match_parent"
-        android:layout_height="42dp"
-        android:layout_marginHorizontal="14dp"
+        android:layout_height="44dp"
+        android:layout_marginHorizontal="12dp"
         android:layout_marginTop="10dp"
         android:layout_marginBottom="6dp"
         android:background="@drawable/bg_card_dark"
         android:hint="Search settings..."
         android:inputType="text"
         android:paddingHorizontal="14dp"
-        android:textColor="#F3F4F6"
-        android:textColorHint="#6B7280"
+        android:textColor="@color/nexa_text_primary"
+        android:textColorHint="@color/nexa_text_muted"
         android:textSize="13.5sp" />
 
     <ScrollView
         android:layout_width="match_parent"
-        android:layout_height="match_parent">
+        android:layout_height="0dp"
+        android:layout_weight="1">
 
         <LinearLayout
-            android:id="@+id/settingsContainer"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:paddingHorizontal="12dp"
-            android:paddingBottom="28dp" />
+            android:orientation="vertical">
+
+            <LinearLayout
+                android:id="@+id/settingsContainer"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:paddingHorizontal="12dp"
+                android:paddingBottom="28dp" />
+
+            <TextView
+                android:id="@+id/tvSettingsEmpty"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center"
+                android:padding="32dp"
+                android:text="No matching settings found"
+                android:textColor="@color/nexa_text_muted"
+                android:textSize="14sp"
+                android:visibility="gone" />
+        </LinearLayout>
     </ScrollView>
 </LinearLayout>

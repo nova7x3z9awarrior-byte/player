@@ -56,14 +56,14 @@
             android:layout_width="match_parent"
             android:layout_height="3dp"
             android:layout_alignParentBottom="true"
-            android:background="#66000000"
+            android:background="#141720"
             android:visibility="gone">
 
             <View
                 android:id="@+id/thumbProgressFill"
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
-                android:background="#3B82F6" />
+                android:background="@color/nexa_blue" />
         </FrameLayout>
     </RelativeLayout>
 
@@ -86,7 +86,7 @@
                 android:layout_height="wrap_content"
                 android:ellipsize="end"
                 android:maxLines="2"
-                android:textColor="#F3F4F6"
+                android:textColor="@color/nexa_text_primary"
                 android:textSize="13sp"
                 android:textStyle="bold" />
 
@@ -101,7 +101,7 @@
                     android:id="@+id/tvVideoMeta"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:textColor="#9CA3AF"
+                    android:textColor="@color/nexa_text_secondary"
                     android:textSize="11sp" />
 
                 <TextView
@@ -143,11 +143,11 @@
 
         <ImageView
             android:id="@+id/btnMoreVideo"
-            android:layout_width="32dp"
-            android:layout_height="36dp"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:contentDescription="Video options"
-            android:padding="6dp"
+            android:padding="9dp"
             android:src="@drawable/ic_more" />
     </LinearLayout>
 </LinearLayout>

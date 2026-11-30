@@ -4,24 +4,24 @@
     android:id="@+id/mainRoot"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#0C0E12">
+    android:background="@color/nexa_bg">
 
     <LinearLayout
         android:id="@+id/topBar"
         android:layout_width="match_parent"
         android:layout_height="56dp"
-        android:background="#11141B"
+        android:background="@color/nexa_bar"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:paddingHorizontal="12dp">
+        android:paddingHorizontal="10dp">
 
         <ImageView
             android:id="@+id/btnBackMain"
-            android:layout_width="40dp"
-            android:layout_height="40dp"
+            android:layout_width="44dp"
+            android:layout_height="44dp"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:contentDescription="@string/cd_back"
-            android:padding="8dp"
+            android:padding="10dp"
             android:src="@drawable/ic_back"
             android:visibility="gone" />
 
@@ -29,7 +29,7 @@
             android:id="@+id/ivBrandLogo"
             android:layout_width="28dp"
             android:layout_height="28dp"
-            android:layout_marginStart="4dp"
+            android:layout_marginStart="6dp"
             android:contentDescription="@string/app_name"
             android:src="@drawable/ic_logo" />
 
@@ -41,36 +41,27 @@
             android:layout_weight="1"
             android:ellipsize="end"
             android:maxLines="1"
-            android:text="Nexa Player"
-            android:textColor="#F3F4F6"
-            android:textSize="20sp"
+            android:text="@string/app_name"
+            android:textColor="@color/nexa_text_primary"
+            android:textSize="19.5sp"
             android:textStyle="bold" />
 
         <ImageView
-            android:id="@+id/btnStream"
-            android:layout_width="40dp"
-            android:layout_height="40dp"
-            android:background="?attr/selectableItemBackgroundBorderless"
-            android:contentDescription="Network Stream"
-            android:padding="9dp"
-            android:src="@drawable/ic_stream" />
-
-        <ImageView
             android:id="@+id/btnSearch"
-            android:layout_width="40dp"
-            android:layout_height="40dp"
+            android:layout_width="44dp"
+            android:layout_height="44dp"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:contentDescription="Search"
-            android:padding="9dp"
+            android:padding="10dp"
             android:src="@drawable/ic_search" />
 
         <ImageView
             android:id="@+id/btnTopMore"
-            android:layout_width="40dp"
-            android:layout_height="40dp"
+            android:layout_width="44dp"
+            android:layout_height="44dp"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:contentDescription="More options"
-            android:padding="9dp"
+            android:padding="10dp"
             android:src="@drawable/ic_more" />
     </LinearLayout>
 
@@ -79,7 +70,7 @@
         android:layout_width="match_parent"
         android:layout_height="1dp"
         android:layout_below="@id/topBar"
-        android:background="#1E232E" />
+        android:background="@color/nexa_border" />
 
     <HorizontalScrollView
         android:id="@+id/chipBar"
@@ -126,8 +117,8 @@
                 android:paddingHorizontal="12dp">
 
                 <ImageView
-                    android:layout_width="16dp"
-                    android:layout_height="16dp"
+                    android:layout_width="15dp"
+                    android:layout_height="15dp"
                     android:contentDescription="@null"
                     android:src="@drawable/ic_history" />
 
@@ -136,7 +127,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginStart="6dp"
                     android:text="Recent"
-                    android:textColor="#E5E7EB"
+                    android:textColor="@color/nexa_text_primary"
                     android:textSize="12.5sp" />
             </LinearLayout>
 
@@ -161,7 +152,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginStart="6dp"
                     android:text="Favorites"
-                    android:textColor="#E5E7EB"
+                    android:textColor="@color/nexa_text_primary"
                     android:textSize="12.5sp" />
             </LinearLayout>
 
@@ -186,7 +177,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginStart="6dp"
                     android:text="Playlists"
-                    android:textColor="#E5E7EB"
+                    android:textColor="@color/nexa_text_primary"
                     android:textSize="12.5sp" />
             </LinearLayout>
 
@@ -210,7 +201,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginStart="6dp"
                     android:text="Private Vault"
-                    android:textColor="#E5E7EB"
+                    android:textColor="@color/nexa_text_primary"
                     android:textSize="12.5sp" />
             </LinearLayout>
         </LinearLayout>
@@ -219,7 +210,7 @@
     <LinearLayout
         android:id="@+id/subFilterBar"
         android:layout_width="match_parent"
-        android:layout_height="40dp"
+        android:layout_height="44dp"
         android:layout_below="@id/chipBar"
         android:gravity="center_vertical"
         android:orientation="horizontal"
@@ -233,7 +224,7 @@
             android:gravity="center_vertical"
             android:paddingEnd="8dp"
             android:text="All folders  ▾"
-            android:textColor="#E5E7EB"
+            android:textColor="@color/nexa_text_primary"
             android:textSize="13.5sp"
             android:textStyle="bold" />
 
@@ -241,61 +232,73 @@
             android:id="@+id/tvCountSummary"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginStart="8dp"
+            android:layout_marginStart="6dp"
             android:layout_weight="1"
             android:ellipsize="end"
             android:maxLines="1"
-            android:textColor="#6B7280"
+            android:textColor="@color/nexa_text_muted"
             android:textSize="12sp" />
 
         <ImageView
             android:id="@+id/btnRefresh"
-            android:layout_width="36dp"
-            android:layout_height="36dp"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:contentDescription="Refresh library"
-            android:padding="7dp"
+            android:padding="9dp"
             android:src="@drawable/ic_refresh" />
 
         <ImageView
             android:id="@+id/btnViewToggle"
-            android:layout_width="36dp"
-            android:layout_height="36dp"
-            android:layout_marginStart="4dp"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:layout_marginStart="2dp"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:contentDescription="Toggle grid or list view"
-            android:padding="7dp"
+            android:padding="9dp"
             android:src="@drawable/ic_list" />
 
         <ImageView
             android:id="@+id/btnSort"
-            android:layout_width="36dp"
-            android:layout_height="36dp"
-            android:layout_marginStart="4dp"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:layout_marginStart="2dp"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:contentDescription="Sort"
-            android:padding="7dp"
+            android:padding="9dp"
             android:src="@drawable/ic_sort" />
     </LinearLayout>
+
+    <ProgressBar
+        android:id="@+id/scanProgressBar"
+        style="?android:attr/progressBarStyleHorizontal"
+        android:layout_width="match_parent"
+        android:layout_height="2dp"
+        android:layout_below="@id/subFilterBar"
+        android:indeterminate="true"
+        android:indeterminateTint="@color/nexa_blue"
+        android:visibility="gone" />
 
     <androidx.appcompat.widget.SearchView
         android:id="@+id/searchView"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_below="@id/subFilterBar"
+        android:layout_height="46dp"
+        android:layout_below="@id/scanProgressBar"
         android:layout_marginHorizontal="12dp"
+        android:layout_marginTop="4dp"
         android:layout_marginBottom="6dp"
         android:background="@drawable/bg_card_dark"
         android:visibility="gone"
         app:iconifiedByDefault="false"
+        app:queryBackground="@android:color/transparent"
         app:queryHint="Search folders or videos..." />
 
     <LinearLayout
         android:id="@+id/multiSelectBar"
         android:layout_width="match_parent"
-        android:layout_height="44dp"
+        android:layout_height="46dp"
         android:layout_below="@id/searchView"
-        android:background="#182745"
+        android:background="@color/nexa_blue_soft"
         android:gravity="center_vertical"
         android:orientation="horizontal"
         android:paddingHorizontal="14dp"
@@ -317,7 +320,7 @@
             android:gravity="center"
             android:paddingHorizontal="10dp"
             android:text="Fav"
-            android:textColor="#60A5FA"
+            android:textColor="@color/nexa_blue_light"
             android:textSize="13sp"
             android:textStyle="bold" />
 
@@ -328,7 +331,7 @@
             android:gravity="center"
             android:paddingHorizontal="10dp"
             android:text="Playlist"
-            android:textColor="#60A5FA"
+            android:textColor="@color/nexa_blue_light"
             android:textSize="13sp"
             android:textStyle="bold" />
 
@@ -339,7 +342,7 @@
             android:gravity="center"
             android:paddingHorizontal="10dp"
             android:text="Vault"
-            android:textColor="#60A5FA"
+            android:textColor="@color/nexa_blue_light"
             android:textSize="13sp"
             android:textStyle="bold" />
 
@@ -350,7 +353,7 @@
             android:gravity="center"
             android:paddingHorizontal="10dp"
             android:text="Delete"
-            android:textColor="#F87171"
+            android:textColor="@color/nexa_danger"
             android:textSize="13sp"
             android:textStyle="bold" />
 
@@ -365,19 +368,31 @@
             android:textSize="15sp" />
     </LinearLayout>
 
+    <androidx.recyclerview.widget.RecyclerView
+        android:id="@+id/recyclerView"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:layout_above="@id/bottomDivider"
+        android:layout_below="@id/multiSelectBar"
+        android:clipToPadding="false"
+        android:paddingTop="4dp"
+        android:paddingBottom="84dp" />
+
     <LinearLayout
         android:id="@+id/emptyContainer"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_centerInParent="true"
+        android:layout_above="@id/bottomDivider"
+        android:layout_below="@id/multiSelectBar"
+        android:layout_centerHorizontal="true"
         android:gravity="center"
         android:orientation="vertical"
         android:padding="28dp"
         android:visibility="gone">
 
         <ImageView
-            android:layout_width="56dp"
-            android:layout_height="56dp"
+            android:layout_width="52dp"
+            android:layout_height="52dp"
             android:alpha="0.85"
             android:contentDescription="@null"
             android:src="@drawable/ic_logo" />
@@ -389,32 +404,22 @@
             android:layout_marginTop="14dp"
             android:gravity="center"
             android:text="No videos found"
-            android:textColor="#9CA3AF"
+            android:textColor="@color/nexa_text_secondary"
             android:textSize="14.5sp" />
 
         <TextView
             android:id="@+id/btnEmptyAction"
             android:layout_width="wrap_content"
             android:layout_height="40dp"
-            android:layout_marginTop="16dp"
+            android:layout_marginTop="14dp"
             android:background="@drawable/bg_btn_blue"
             android:gravity="center"
             android:paddingHorizontal="20dp"
-            android:text="Play Network Stream"
+            android:text="Refresh Library"
             android:textColor="#FFFFFF"
             android:textSize="13sp"
             android:textStyle="bold" />
     </LinearLayout>
-
-    <androidx.recyclerview.widget.RecyclerView
-        android:id="@+id/recyclerView"
-        android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:layout_above="@id/bottomDivider"
-        android:layout_below="@id/multiSelectBar"
-        android:clipToPadding="false"
-        android:paddingTop="4dp"
-        android:paddingBottom="80dp" />
 
     <ScrollView
         android:id="@+id/settingsTabPanel"
@@ -422,7 +427,7 @@
         android:layout_height="match_parent"
         android:layout_above="@id/bottomDivider"
         android:layout_below="@id/topDivider"
-        android:background="#0C0E12"
+        android:background="@color/nexa_bg"
         android:visibility="gone">
 
         <LinearLayout
@@ -432,63 +437,23 @@
             android:padding="14dp">
 
             <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:background="@drawable/bg_card_dark"
-                android:gravity="center_vertical"
-                android:orientation="horizontal"
-                android:padding="16dp">
-
-                <ImageView
-                    android:layout_width="42dp"
-                    android:layout_height="42dp"
-                    android:contentDescription="@null"
-                    android:src="@drawable/ic_logo" />
-
-                <LinearLayout
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="14dp"
-                    android:layout_weight="1"
-                    android:orientation="vertical">
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="Nexa Player Pro"
-                        android:textColor="#F3F4F6"
-                        android:textSize="16sp"
-                        android:textStyle="bold" />
-
-                    <TextView
-                        android:id="@+id/tvStatsSummary"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="2dp"
-                        android:text="LibVLC Fast-Seek Engine • HW+"
-                        android:textColor="#9CA3AF"
-                        android:textSize="12sp" />
-                </LinearLayout>
-            </LinearLayout>
-
-            <LinearLayout
                 android:id="@+id/btnTabVault"
                 android:layout_width="match_parent"
-                android:layout_height="68dp"
-                android:layout_marginTop="12dp"
+                android:layout_height="70dp"
                 android:background="@drawable/bg_card_dark"
+                android:foreground="?attr/selectableItemBackground"
                 android:gravity="center_vertical"
                 android:orientation="horizontal"
                 android:paddingHorizontal="14dp">
 
                 <ImageView
-                    android:layout_width="40dp"
-                    android:layout_height="40dp"
+                    android:layout_width="42dp"
+                    android:layout_height="42dp"
                     android:background="@drawable/bg_icon_badge"
                     android:contentDescription="@null"
-                    android:padding="9dp"
+                    android:padding="10dp"
                     android:src="@drawable/ic_vault"
-                    app:tint="#60A5FA" />
+                    app:tint="@color/nexa_blue_light" />
 
                 <LinearLayout
                     android:layout_width="0dp"
@@ -501,64 +466,16 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="Private Folder"
-                        android:textColor="#F3F4F6"
+                        android:textColor="@color/nexa_text_primary"
                         android:textSize="15sp"
                         android:textStyle="bold" />
 
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="PIN &amp; AES-256 encrypted videos"
-                        android:textColor="#9CA3AF"
-                        android:textSize="12sp" />
-                </LinearLayout>
-
-                <ImageView
-                    android:layout_width="18dp"
-                    android:layout_height="18dp"
-                    android:contentDescription="@null"
-                    android:src="@drawable/ic_chevron_right" />
-            </LinearLayout>
-
-            <LinearLayout
-                android:id="@+id/btnTabStream"
-                android:layout_width="match_parent"
-                android:layout_height="68dp"
-                android:layout_marginTop="10dp"
-                android:background="@drawable/bg_card_dark"
-                android:gravity="center_vertical"
-                android:orientation="horizontal"
-                android:paddingHorizontal="14dp">
-
-                <ImageView
-                    android:layout_width="40dp"
-                    android:layout_height="40dp"
-                    android:background="@drawable/bg_icon_badge"
-                    android:contentDescription="@null"
-                    android:padding="9dp"
-                    android:src="@drawable/ic_stream"
-                    app:tint="#60A5FA" />
-
-                <LinearLayout
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="14dp"
-                    android:layout_weight="1"
-                    android:orientation="vertical">
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="Network Stream"
-                        android:textColor="#F3F4F6"
-                        android:textSize="15sp"
-                        android:textStyle="bold" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="Play HTTP, HLS, M3U8 &amp; RTSP URLs"
-                        android:textColor="#9CA3AF"
+                        android:layout_marginTop="2dp"
+                        android:text="PIN &amp; AES-256 encrypted storage"
+                        android:textColor="@color/nexa_text_secondary"
                         android:textSize="12sp" />
                 </LinearLayout>
 
@@ -572,21 +489,22 @@
             <LinearLayout
                 android:id="@+id/btnTabSettings"
                 android:layout_width="match_parent"
-                android:layout_height="68dp"
+                android:layout_height="70dp"
                 android:layout_marginTop="10dp"
                 android:background="@drawable/bg_card_dark"
+                android:foreground="?attr/selectableItemBackground"
                 android:gravity="center_vertical"
                 android:orientation="horizontal"
                 android:paddingHorizontal="14dp">
 
                 <ImageView
-                    android:layout_width="40dp"
-                    android:layout_height="40dp"
+                    android:layout_width="42dp"
+                    android:layout_height="42dp"
                     android:background="@drawable/bg_icon_badge"
                     android:contentDescription="@null"
-                    android:padding="9dp"
+                    android:padding="10dp"
                     android:src="@drawable/ic_settings"
-                    app:tint="#60A5FA" />
+                    app:tint="@color/nexa_blue_light" />
 
                 <LinearLayout
                     android:layout_width="0dp"
@@ -599,15 +517,16 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="Player Settings"
-                        android:textColor="#F3F4F6"
+                        android:textColor="@color/nexa_text_primary"
                         android:textSize="15sp"
                         android:textStyle="bold" />
 
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
                         android:text="Gestures, decoder, subtitles, audio &amp; library"
-                        android:textColor="#9CA3AF"
+                        android:textColor="@color/nexa_text_secondary"
                         android:textSize="12sp" />
                 </LinearLayout>
 
@@ -623,21 +542,22 @@
     <LinearLayout
         android:id="@+id/fabResumePill"
         android:layout_width="wrap_content"
-        android:layout_height="46dp"
+        android:layout_height="50dp"
         android:layout_above="@id/bottomDivider"
         android:layout_alignParentEnd="true"
         android:layout_margin="14dp"
         android:background="@drawable/bg_btn_blue"
-        android:elevation="8dp"
-        android:gravity="center_vertical"
+        android:elevation="6dp"
+        android:gravity="center"
+        android:minWidth="50dp"
         android:orientation="horizontal"
-        android:paddingStart="14dp"
-        android:paddingEnd="16dp">
+        android:paddingHorizontal="15dp">
 
         <ImageView
-            android:layout_width="18dp"
-            android:layout_height="18dp"
-            android:contentDescription="@null"
+            android:id="@+id/ivResumePlay"
+            android:layout_width="20dp"
+            android:layout_height="20dp"
+            android:contentDescription="Resume playback"
             android:src="@drawable/ic_play" />
 
         <TextView
@@ -646,7 +566,7 @@
             android:layout_height="wrap_content"
             android:layout_marginStart="8dp"
             android:ellipsize="end"
-            android:maxWidth="160dp"
+            android:maxWidth="165dp"
             android:maxLines="1"
             android:text="Resume"
             android:textColor="#FFFFFF"
@@ -659,14 +579,14 @@
         android:layout_width="match_parent"
         android:layout_height="1dp"
         android:layout_above="@id/bottomBar"
-        android:background="#1E232E" />
+        android:background="@color/nexa_border" />
 
     <LinearLayout
         android:id="@+id/bottomBar"
         android:layout_width="match_parent"
         android:layout_height="60dp"
         android:layout_alignParentBottom="true"
-        android:background="#11141B"
+        android:background="@color/nexa_bar"
         android:orientation="horizontal">
 
         <LinearLayout
@@ -721,7 +641,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
                 android:text="Tools"
-                android:textColor="#9CA3AF"
+                android:textColor="@color/nexa_text_secondary"
                 android:textSize="11.5sp" />
         </LinearLayout>
     </LinearLayout>

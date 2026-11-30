@@ -27,19 +27,22 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 class FolderAdapter extends RecyclerView.Adapter<FolderAdapter.VH> {
-    interface OnFolderClick { void onClick(FolderItem f); void onMore(FolderItem f); }
+    interface OnFolderClick { void onClick(FolderItem f); void onMore(FolderItem f, View anchor); }
     private final ArrayList<FolderItem> items;
     private final PrefsManager prefs;
+    private final boolean isGrid;
     private final OnFolderClick listener;
 
-    FolderAdapter(ArrayList<FolderItem> items, PrefsManager prefs, OnFolderClick l) {
+    FolderAdapter(ArrayList<FolderItem> items, PrefsManager prefs, boolean isGrid, OnFolderClick l) {
         this.items = items;
         this.prefs = prefs;
+        this.isGrid = isGrid;
         this.listener = l;
     }
 
     @NonNull @Override public VH onCreateViewHolder(@NonNull ViewGroup p, int vt) {
-        return new VH(LayoutInflater.from(p.getContext()).inflate(R.layout.item_folder, p, false));
+        int layout = isGrid ? R.layout.item_folder_grid : R.layout.item_folder;
+        return new VH(LayoutInflater.from(p.getContext()).inflate(layout, p, false));
     }
 
     @Override public void onBindViewHolder(@NonNull VH h, int pos) {
@@ -57,8 +60,8 @@ class FolderAdapter extends RecyclerView.Adapter<FolderAdapter.VH> {
         h.dotNew.setVisibility(hasNew ? View.VISIBLE : View.GONE);
         h.tvName.setTextColor(hasNew ? 0xFF60A5FA : 0xFFF3F4F6);
         h.itemView.setOnClickListener(v -> listener.onClick(f));
-        h.btnMore.setOnClickListener(v -> listener.onMore(f));
-        h.itemView.setOnLongClickListener(v -> { listener.onMore(f); return true; });
+        h.btnMore.setOnClickListener(v -> listener.onMore(f, v));
+        h.itemView.setOnLongClickListener(v -> { listener.onMore(f, h.btnMore); return true; });
     }
 
     @Override public int getItemCount() { return items.size(); }
@@ -86,7 +89,7 @@ class FolderAdapter extends RecyclerView.Adapter<FolderAdapter.VH> {
 }
 
 class VideoAdapter extends RecyclerView.Adapter<VideoAdapter.VH> {
-    interface OnVideoAction { void onPlay(int pos); void onMore(VideoItem item); void onToggleSelect(VideoItem item); }
+    interface OnVideoAction { void onPlay(int pos); void onMore(VideoItem item, View anchor); void onToggleSelect(VideoItem item); }
     private final ArrayList<VideoItem> items;
     private final HashSet<String> selectedPaths;
     private final PrefsManager prefs;
@@ -161,7 +164,7 @@ class VideoAdapter extends RecyclerView.Adapter<VideoAdapter.VH> {
         }
 
         if (selectedPaths.contains(item.path)) {
-            h.root.setBackgroundColor(0xFF1A2842);
+            h.root.setBackgroundColor(0xFF1F3256);
         } else {
             h.root.setBackgroundResource(R.drawable.bg_card_dark);
         }
@@ -169,7 +172,7 @@ class VideoAdapter extends RecyclerView.Adapter<VideoAdapter.VH> {
         h.ivThumb.setImageBitmap(null);
         h.ivThumb.setTag(item.path);
         Context appCtx = h.itemView.getContext().getApplicationContext();
-        if (!item.isVaultItem && !item.isNetworkItem && item.path != null) {
+        if (!item.isVaultItem && item.path != null) {
             Bitmap cached = cache.get(item.path);
             if (cached != null) h.ivThumb.setImageBitmap(cached);
             else EXEC.execute(() -> {
@@ -198,7 +201,7 @@ class VideoAdapter extends RecyclerView.Adapter<VideoAdapter.VH> {
             }
         });
         h.itemView.setOnLongClickListener(v -> { listener.onToggleSelect(item); return true; });
-        h.btnMore.setOnClickListener(v -> listener.onMore(item));
+        h.btnMore.setOnClickListener(v -> listener.onMore(item, v));
     }
 
     @Override public int getItemCount() { return items.size(); }

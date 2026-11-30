@@ -1,8 +1,6 @@
 package com.nexaplay.video;
 
-import android.app.AlertDialog;
 import android.content.res.ColorStateList;
-import android.graphics.Color;
 import android.graphics.Typeface;
 import android.os.Bundle;
 import android.text.Editable;
@@ -24,6 +22,7 @@ import java.util.ArrayList;
 public class SettingsActivity extends AppCompatActivity {
     private PrefsManager prefs;
     private LinearLayout container;
+    private TextView tvSettingsEmpty;
     private final ArrayList<View> rows = new ArrayList<>();
 
     @Override protected void onCreate(Bundle savedInstanceState) {
@@ -39,19 +38,24 @@ public class SettingsActivity extends AppCompatActivity {
 
         prefs = new PrefsManager(this);
         container = findViewById(R.id.settingsContainer);
+        tvSettingsEmpty = findViewById(R.id.tvSettingsEmpty);
         findViewById(R.id.btnSettingsBack).setOnClickListener(v -> finish());
-        findViewById(R.id.btnResetSettings).setOnClickListener(v -> new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
-                .setTitle("Reset Settings").setMessage("Restore defaults?")
+        findViewById(R.id.btnResetSettings).setOnClickListener(v -> UiHelper.showDialog(UiHelper.dialogBuilder(this)
+                .setTitle("Reset Settings").setMessage("Restore all preferences to defaults?")
                 .setPositiveButton("Reset", (d, w) -> { prefs.resetAll(); buildRows(); Toast.makeText(this, "Reset complete", Toast.LENGTH_SHORT).show(); })
-                .setNegativeButton("Cancel", null).show());
+                .setNegativeButton("Cancel", null)));
         ((EditText) findViewById(R.id.etSearchSettings)).addTextChangedListener(new TextWatcher() {
             @Override public void beforeTextChanged(CharSequence s, int a, int b, int c) {}
             @Override public void onTextChanged(CharSequence s, int a, int b, int c) {
-                String q = s.toString().toLowerCase();
+                String q = s.toString().toLowerCase().trim();
+                int visibleCount = 0;
                 for (View r : rows) {
                     String tag = r.getTag() != null ? r.getTag().toString().toLowerCase() : "";
-                    r.setVisibility(q.isEmpty() || tag.contains(q) ? View.VISIBLE : View.GONE);
+                    boolean match = q.isEmpty() || tag.contains(q);
+                    r.setVisibility(match ? View.VISIBLE : View.GONE);
+                    if (match) visibleCount++;
                 }
+                tvSettingsEmpty.setVisibility(visibleCount == 0 ? View.VISIBLE : View.GONE);
             }
             @Override public void afterTextChanged(Editable s) {}
         });
@@ -63,8 +67,9 @@ public class SettingsActivity extends AppCompatActivity {
         rows.clear();
         addH("GENERAL");
         addC("Theme", new String[]{"System", "Light", "Dark (Default)"}, prefs.getThemeMode(), i -> prefs.setThemeMode(i));
-        addI("App Version", "Nexa Player v3.0 (LibVLC Fast-Seek Engine)");
-        addA("View Last Crash Log", "Check diagnostic log", () -> new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert).setTitle("Last Crash Log").setMessage(prefs.getLastCrash()).setPositiveButton("OK", null).show());
+        addI("App Version", "Nexa Player v3.0");
+        addA("View Last Crash Log", "Check diagnostic log", () -> UiHelper.showDialog(UiHelper.dialogBuilder(this)
+                .setTitle("Last Crash Log").setMessage(prefs.getLastCrash()).setPositiveButton("OK", null)));
         addH("PLAYER & GESTURES");
         addC("Default Orientation", new String[]{"Auto (Match Video)", "Landscape", "Portrait", "System Sensor"}, prefs.getOrientationMode(), i -> prefs.raw().edit().putInt("orient_mode", i).apply());
         addC("Volume Swipe Side", new String[]{"Left Side", "Right Side"}, prefs.getVolumeSide(), i -> { prefs.raw().edit().putInt("vol_side", i).putInt("bright_side", i == 0 ? 1 : 0).apply(); buildRows(); });
@@ -104,7 +109,7 @@ public class SettingsActivity extends AppCompatActivity {
         tv.setTextColor(0xFF60A5FA);
         tv.setTextSize(11.5f);
         tv.setTypeface(Typeface.DEFAULT_BOLD);
-        tv.setPadding(10, 26, 10, 8);
+        tv.setPadding(UiHelper.dp(this, 6), UiHelper.dp(this, 16), UiHelper.dp(this, 6), UiHelper.dp(this, 6));
         tv.setTag(t);
         container.addView(tv);
         rows.add(tv);
@@ -114,10 +119,11 @@ public class SettingsActivity extends AppCompatActivity {
         LinearLayout r = new LinearLayout(this);
         r.setBackgroundResource(R.drawable.bg_card_dark);
         r.setGravity(Gravity.CENTER_VERTICAL);
+        r.setMinimumHeight(UiHelper.dp(this, 56));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
-        lp.setMargins(0, 5, 0, 5);
+        lp.setMargins(0, UiHelper.dp(this, 3.5f), 0, UiHelper.dp(this, 3.5f));
         r.setLayoutParams(lp);
-        r.setPadding(32, 22, 28, 22);
+        r.setPadding(UiHelper.dp(this, 16), UiHelper.dp(this, 12), UiHelper.dp(this, 14), UiHelper.dp(this, 12));
         return r;
     }
 
@@ -126,7 +132,9 @@ public class SettingsActivity extends AppCompatActivity {
         r.setOrientation(LinearLayout.HORIZONTAL);
         LinearLayout c = new LinearLayout(this);
         c.setOrientation(LinearLayout.VERTICAL);
-        c.setLayoutParams(new LinearLayout.LayoutParams(0, -2, 1f));
+        LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(0, -2, 1f);
+        clp.setMarginEnd(UiHelper.dp(this, 12));
+        c.setLayoutParams(clp);
         TextView t1 = new TextView(this);
         t1.setText(t); t1.setTextColor(0xFFF3F4F6); t1.setTextSize(14.5f); t1.setTypeface(Typeface.DEFAULT_BOLD);
         TextView t2 = new TextView(this);
@@ -135,10 +143,10 @@ public class SettingsActivity extends AppCompatActivity {
         Switch sw = new Switch(this);
         sw.setChecked(def);
         sw.setThumbTintList(ColorStateList.valueOf(def ? 0xFF3B82F6 : 0xFF9CA3AF));
-        sw.setTrackTintList(ColorStateList.valueOf(def ? 0xFF1E3A8A : 0xFF2B3140));
+        sw.setTrackTintList(ColorStateList.valueOf(def ? 0xFF1F3256 : 0xFF2B3140));
         sw.setOnCheckedChangeListener((b, chk) -> {
             sw.setThumbTintList(ColorStateList.valueOf(chk ? 0xFF3B82F6 : 0xFF9CA3AF));
-            sw.setTrackTintList(ColorStateList.valueOf(chk ? 0xFF1E3A8A : 0xFF2B3140));
+            sw.setTrackTintList(ColorStateList.valueOf(chk ? 0xFF1F3256 : 0xFF2B3140));
             cb.accept(chk);
         });
         r.addView(c); r.addView(sw);
@@ -152,13 +160,15 @@ public class SettingsActivity extends AppCompatActivity {
         r.setOrientation(LinearLayout.HORIZONTAL);
         TextView t1 = new TextView(this);
         t1.setText(t); t1.setTextColor(0xFFF3F4F6); t1.setTextSize(14.5f); t1.setTypeface(Typeface.DEFAULT_BOLD);
-        t1.setLayoutParams(new LinearLayout.LayoutParams(0, -2, 1f));
+        LinearLayout.LayoutParams t1lp = new LinearLayout.LayoutParams(0, -2, 1f);
+        t1lp.setMarginEnd(UiHelper.dp(this, 12));
+        t1.setLayoutParams(t1lp);
         TextView t2 = new TextView(this);
         t2.setText(o[Math.max(0, Math.min(cur, o.length - 1))]);
         t2.setTextColor(0xFF60A5FA); t2.setTextSize(12.5f); t2.setTypeface(Typeface.DEFAULT_BOLD);
         r.addView(t1); r.addView(t2);
         r.setTag(t);
-        r.setOnClickListener(v -> new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert).setTitle(t).setItems(o, (d, w) -> { t2.setText(o[w]); cb.accept(w); }).show());
+        r.setOnClickListener(v -> UiHelper.showDialog(UiHelper.dialogBuilder(this).setTitle(t).setItems(o, (d, w) -> { t2.setText(o[w]); cb.accept(w); })));
         container.addView(r);
         rows.add(r);
     }
