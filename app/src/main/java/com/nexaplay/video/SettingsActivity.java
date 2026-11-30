@@ -67,7 +67,7 @@ public class SettingsActivity extends AppCompatActivity {
         rows.clear();
         addH("GENERAL");
         addC("Theme", new String[]{"System", "Light", "Dark (Default)"}, prefs.getThemeMode(), i -> prefs.setThemeMode(i));
-        addI("App Version", "Nexa Player v3.0");
+        addI("App Version", "Suii Player v3.0");
         addA("View Last Crash Log", "Check diagnostic log", () -> UiHelper.showDialog(UiHelper.dialogBuilder(this)
                 .setTitle("Last Crash Log").setMessage(prefs.getLastCrash()).setPositiveButton("OK", null)));
         addH("PLAYER & GESTURES");

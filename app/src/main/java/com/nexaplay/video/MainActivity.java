@@ -1,7 +1,6 @@
 package com.nexaplay.video;
 
 import android.Manifest;
-import android.app.ProgressDialog;
 import android.content.ContentUris;
 import android.content.Context;
 import android.content.Intent;
@@ -20,6 +19,8 @@ import android.transition.ChangeBounds;
 import android.transition.Fade;
 import android.transition.TransitionManager;
 import android.transition.TransitionSet;
+import android.util.TypedValue;
+import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.inputmethod.InputMethodManager;
@@ -32,6 +33,7 @@ import android.widget.RadioGroup;
 import android.widget.TextView;
 import android.widget.Toast;
 import androidx.annotation.NonNull;
+import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.app.AppCompatDelegate;
 import androidx.appcompat.widget.SearchView;
@@ -60,11 +62,11 @@ import java.util.concurrent.Executors;
 
 public class MainActivity extends AppCompatActivity {
     private RecyclerView recyclerView;
-    private TextView tvTopTitle, tvEmpty, tvSelectedCount, tvAllFoldersDrop, tvResumeTitle, tvNavVideo, tvNavSettings, tvCountSummary, tvChipAll;
+    private TextView tvTopTitle, tvEmpty, tvSelectedCount, tvAllFoldersDrop, tvResumeTitle, tvNavVideo, tvNavSettings, tvCountSummary, tvChipRecentlyAdded;
     private ImageView btnBackMain, ivBrandLogo, btnViewToggle, ivNavVideo, ivNavSettings;
     private SearchView searchView;
     private ProgressBar scanProgressBar;
-    private LinearLayout multiSelectBar, fabResumePill, emptyContainer, chipAll, chipRecent, chipFavs, chipPlaylist;
+    private LinearLayout multiSelectBar, fabResumePill, emptyContainer, chipRecentlyAdded, chipRecent, chipFavs, chipPlaylist;
     private View chipBar, subFilterBar, mainRoot, settingsTabPanel;
     private PrefsManager prefs;
     private VaultManager vaultManager;
@@ -117,8 +119,8 @@ public class MainActivity extends AppCompatActivity {
         settingsTabPanel = findViewById(R.id.settingsTabPanel);
         chipBar = findViewById(R.id.chipBar);
         subFilterBar = findViewById(R.id.subFilterBar);
-        chipAll = findViewById(R.id.chipAll);
-        tvChipAll = findViewById(R.id.tvChipAll);
+        chipRecentlyAdded = findViewById(R.id.chipRecentlyAdded);
+        tvChipRecentlyAdded = findViewById(R.id.tvChipRecentlyAdded);
         chipRecent = findViewById(R.id.chipRecent);
         chipFavs = findViewById(R.id.chipFavs);
         chipPlaylist = findViewById(R.id.chipPlaylist);
@@ -145,7 +147,6 @@ public class MainActivity extends AppCompatActivity {
             renderLocal();
         });
         findViewById(R.id.btnSort).setOnClickListener(v -> showSortSheet());
-        findViewById(R.id.btnRefresh).setOnClickListener(v -> refreshLibrary());
         findViewById(R.id.btnEmptyAction).setOnClickListener(v -> refreshLibrary());
         findViewById(R.id.btnSearch).setOnClickListener(v -> {
             if (searchView.getVisibility() == View.VISIBLE) closeSearch();
@@ -156,14 +157,30 @@ public class MainActivity extends AppCompatActivity {
             PopupMenu pm = UiHelper.popupMenu(this, v);
             pm.getMenu().add(0, 0, 0, "All folders");
             pm.getMenu().add(0, 1, 1, "All videos");
+            pm.getMenu().add(0, 5, 2, "Recently added");
             pm.setOnMenuItemClickListener(mi -> { category = mi.getItemId(); openFolder = null; renderLocal(); return true; });
             pm.show();
         });
 
-        chipAll.setOnClickListener(v -> { closeSearch(); category = 0; openFolder = null; renderLocal(); });
-        chipRecent.setOnClickListener(v -> { closeSearch(); category = 2; openFolder = null; renderLocal(); });
+        chipRecentlyAdded.setOnClickListener(v -> {
+            closeSearch();
+            openFolder = null;
+            category = (category == 5) ? 0 : 5;
+            renderLocal();
+        });
+        chipRecent.setOnClickListener(v -> {
+            closeSearch();
+            openFolder = null;
+            category = (category == 2) ? 0 : 2;
+            renderLocal();
+        });
         findViewById(R.id.chipPrivate).setOnClickListener(v -> startActivity(new Intent(this, VaultActivity.class)));
-        chipFavs.setOnClickListener(v -> { closeSearch(); category = 3; openFolder = null; renderLocal(); });
+        chipFavs.setOnClickListener(v -> {
+            closeSearch();
+            openFolder = null;
+            category = (category == 3) ? 0 : 3;
+            renderLocal();
+        });
         chipPlaylist.setOnClickListener(v -> openPlaylistPicker());
         findViewById(R.id.btnTabVault).setOnClickListener(v -> startActivity(new Intent(this, VaultActivity.class)));
         findViewById(R.id.btnTabSettings).setOnClickListener(v -> startActivity(new Intent(this, SettingsActivity.class)));
@@ -229,7 +246,7 @@ public class MainActivity extends AppCompatActivity {
                 .setDuration(180);
         TransitionManager.beginDelayedTransition((ViewGroup) mainRoot, ts);
         ViewGroup.LayoutParams lp = fabResumePill.getLayoutParams();
-        int circle = UiHelper.dp(this, 50);
+        int circle = UiHelper.dp(this, 48);
         if (collapse) {
             tvResumeTitle.setVisibility(View.GONE);
             lp.width = circle;
@@ -467,8 +484,8 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void updateChipStates() {
-        chipAll.setBackgroundResource(category == 0 || category == 1 ? R.drawable.bg_chip_active : R.drawable.bg_chip_pill);
-        tvChipAll.setTextColor(category == 0 || category == 1 ? Color.WHITE : 0xFFF3F4F6);
+        chipRecentlyAdded.setBackgroundResource(category == 5 ? R.drawable.bg_chip_active : R.drawable.bg_chip_pill);
+        tvChipRecentlyAdded.setTextColor(category == 5 ? Color.WHITE : 0xFFF3F4F6);
         chipRecent.setBackgroundResource(category == 2 ? R.drawable.bg_chip_active : R.drawable.bg_chip_pill);
         chipFavs.setBackgroundResource(category == 3 ? R.drawable.bg_chip_active : R.drawable.bg_chip_pill);
         chipPlaylist.setBackgroundResource(category == 4 ? R.drawable.bg_chip_active : R.drawable.bg_chip_pill);
@@ -525,7 +542,7 @@ public class MainActivity extends AppCompatActivity {
             currentVideos.clear(); currentVideos.addAll(allVideos);
             showVideoList();
         } else if (category == 2) {
-            tvTopTitle.setText("Recently Played");
+            tvTopTitle.setText("Recent");
             currentVideos.clear();
             for (String hp : prefs.getHistoryPaths()) for (VideoItem v : allVideos) if (v.path.equals(hp)) { currentVideos.add(v); break; }
             showVideoList();
@@ -540,6 +557,20 @@ public class MainActivity extends AppCompatActivity {
             currentVideos.clear();
             for (String pp : prefs.getPlaylistPaths(activePlaylist)) for (VideoItem v : allVideos) if (v.path.equals(pp)) { currentVideos.add(v); break; }
             showVideoList();
+        } else if (category == 5) {
+            tvTopTitle.setText("Recently Added");
+            currentVideos.clear();
+            for (VideoItem v : allVideos) if (v.isNew()) currentVideos.add(v);
+            if (currentVideos.isEmpty()) {
+                ArrayList<VideoItem> sortedRecent = new ArrayList<>(allVideos);
+                Collections.sort(sortedRecent, (a, b) -> Long.compare(b.dateAdded, a.dateAdded));
+                for (int i = 0; i < Math.min(25, sortedRecent.size()); i++) currentVideos.add(sortedRecent.get(i));
+            } else {
+                Collections.sort(currentVideos, (a, b) -> Long.compare(b.dateAdded, a.dateAdded));
+            }
+            filteredVideos.clear();
+            filteredVideos.addAll(currentVideos);
+            attachVideoAdapter();
         }
     }
 
@@ -557,7 +588,7 @@ public class MainActivity extends AppCompatActivity {
         btnBackMain.setVisibility(View.GONE);
         ivBrandLogo.setVisibility(View.GONE);
         findViewById(R.id.btnSearch).setVisibility(View.GONE);
-        tvTopTitle.setText("Tools");
+        tvTopTitle.setText("Settings");
         tvTopTitle.setTextColor(0xFFF3F4F6);
         ivNavVideo.setBackgroundResource(0);
         ivNavSettings.setBackgroundResource(R.drawable.bg_nav_pill);
@@ -604,10 +635,14 @@ public class MainActivity extends AppCompatActivity {
         UiHelper.addSheetRow(this, c, bs, R.drawable.ic_playlist, "Add to playlist", null, false, () -> promptAddToPlaylist(f.videos));
         UiHelper.addSheetRow(this, c, bs, R.drawable.ic_vault, "Move to Private Folder", null, false, () -> {
             if (!vaultManager.hasPin()) { startActivity(new Intent(this, VaultActivity.class)); return; }
-            ProgressDialog pd = ProgressDialog.show(this, "Locking", "Moving folder...", true, false);
+            AlertDialog waitDlg = showWaitDialog("Locking Folder", "Moving videos to Private Folder...");
             new Thread(() -> {
                 for (VideoItem vi : f.videos) vaultManager.encryptIntoVault(vi);
-                runOnUiThread(() -> { pd.dismiss(); markLibraryDirty(); loadVideos(false); });
+                runOnUiThread(() -> {
+                    if (waitDlg.isShowing()) waitDlg.dismiss();
+                    markLibraryDirty();
+                    loadVideos(false);
+                });
             }).start();
         });
         UiHelper.addSheetRow(this, c, bs, R.drawable.ic_hide, "Hide folder", null, false, () -> { prefs.excludeFolder(f.name); markLibraryDirty(); loadVideos(false); Toast.makeText(this, "Hidden (restore in Settings)", Toast.LENGTH_SHORT).show(); });
@@ -617,6 +652,23 @@ public class MainActivity extends AppCompatActivity {
                 .setPositiveButton("Delete", (d, w) -> { for (VideoItem vi : f.videos) new File(vi.path).delete(); markLibraryDirty(); loadVideos(false); })
                 .setNegativeButton("Cancel", null)));
         bs.show();
+    }
+
+    private AlertDialog showWaitDialog(String title, String message) {
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.HORIZONTAL);
+        box.setGravity(Gravity.CENTER_VERTICAL);
+        int p = UiHelper.dp(this, 20);
+        box.setPadding(p, p, p, p);
+        ProgressBar pb = new ProgressBar(this);
+        box.addView(pb, new LinearLayout.LayoutParams(UiHelper.dp(this, 28), UiHelper.dp(this, 28)));
+        TextView tv = new TextView(this);
+        tv.setText(message);
+        tv.setTextColor(0xFFF3F4F6);
+        tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f);
+        tv.setPadding(UiHelper.dp(this, 14), 0, 0, 0);
+        box.addView(tv);
+        return UiHelper.showDialog(UiHelper.dialogBuilder(this).setTitle(title).setView(box).setCancelable(false));
     }
 
     private void showVideoSheet(VideoItem item) {
@@ -647,10 +699,14 @@ public class MainActivity extends AppCompatActivity {
         }
         UiHelper.addSheetRow(this, c, bs, R.drawable.ic_vault, "Move to Private Folder", null, false, () -> {
             if (!vaultManager.hasPin()) { startActivity(new Intent(this, VaultActivity.class)); return; }
-            ProgressDialog pd = ProgressDialog.show(this, "Locking", "Moving to Private Folder...", true, false);
+            AlertDialog waitDlg = showWaitDialog("Locking Video", "Moving to Private Folder...");
             new Thread(() -> {
                 boolean ok = vaultManager.encryptIntoVault(item);
-                runOnUiThread(() -> { pd.dismiss(); if (ok) { markLibraryDirty(); loadVideos(false); } else promptAllFiles(); });
+                runOnUiThread(() -> {
+                    if (waitDlg.isShowing()) waitDlg.dismiss();
+                    if (ok) { markLibraryDirty(); loadVideos(false); }
+                    else promptAllFiles();
+                });
             }).start();
         });
         UiHelper.addSheetRow(this, c, bs, R.drawable.ic_share, "Share", null, false, () -> {
@@ -747,10 +803,14 @@ public class MainActivity extends AppCompatActivity {
             ArrayList<VideoItem> targets = new ArrayList<>();
             for (VideoItem vi : filteredVideos) if (selectedPaths.contains(vi.path)) targets.add(vi);
             selectedPaths.clear(); updateBatchBar();
-            ProgressDialog pd = ProgressDialog.show(this, "Locking", "Moving to Private Folder...", true, false);
+            AlertDialog waitDlg = showWaitDialog("Locking Videos", "Moving to Private Folder...");
             new Thread(() -> {
                 for (VideoItem t : targets) vaultManager.encryptIntoVault(t);
-                runOnUiThread(() -> { pd.dismiss(); markLibraryDirty(); loadVideos(false); });
+                runOnUiThread(() -> {
+                    if (waitDlg.isShowing()) waitDlg.dismiss();
+                    markLibraryDirty();
+                    loadVideos(false);
+                });
             }).start();
         });
         findViewById(R.id.btnBatchDelete).setOnClickListener(v -> UiHelper.showDialog(UiHelper.dialogBuilder(this)

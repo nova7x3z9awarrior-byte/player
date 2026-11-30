@@ -1,6 +1,5 @@
 package com.nexaplay.video;
 
-import android.app.ProgressDialog;
 import android.content.ContentUris;
 import android.content.Intent;
 import android.graphics.Color;
@@ -12,14 +11,17 @@ import android.os.Bundle;
 import android.os.Environment;
 import android.provider.MediaStore;
 import android.provider.Settings;
+import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.PopupMenu;
+import android.widget.ProgressBar;
 import android.widget.TextView;
 import android.widget.Toast;
 import androidx.annotation.NonNull;
+import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.biometric.BiometricManager;
 import androidx.biometric.BiometricPrompt;
@@ -228,10 +230,15 @@ public class VaultActivity extends AppCompatActivity {
                 pm.getMenu().add(0, 2, 1, "Delete Permanently");
                 pm.setOnMenuItemClickListener(m -> {
                     if (m.getItemId() == 1) {
-                        ProgressDialog pd = ProgressDialog.show(VaultActivity.this, "Unlocking", "Restoring...", true, false);
+                        AlertDialog waitDlg = showWaitDialog("Unlocking", "Restoring...");
                         new Thread(() -> {
                             vault.restoreFromVault(item);
-                            runOnUiThread(() -> { pd.dismiss(); MainActivity.markLibraryDirty(); renderVaultView(); });
+                            runOnUiThread(() -> {
+                                if (isFinishing() || isDestroyed()) return;
+                                if (waitDlg.isShowing()) waitDlg.dismiss();
+                                MainActivity.markLibraryDirty();
+                                renderVaultView();
+                            });
                         }).start();
                     } else { vault.deleteVaultItem(item); renderVaultView(); }
                     return true;
@@ -246,7 +253,7 @@ public class VaultActivity extends AppCompatActivity {
         if (pickedPaths.isEmpty() || openPickerFolder == null) { Toast.makeText(this, "Select videos first", Toast.LENGTH_SHORT).show(); return; }
         ArrayList<VideoItem> targets = new ArrayList<>();
         for (VideoItem v : openPickerFolder.videos) if (pickedPaths.contains(v.path)) targets.add(v);
-        ProgressDialog pd = ProgressDialog.show(this, "Locking", "Securing videos...", true, false);
+        AlertDialog waitDlg = showWaitDialog("Locking", "Securing videos...");
         new Thread(() -> {
             ArrayList<Uri> delUris = new ArrayList<>();
             int ok = 0;
@@ -267,7 +274,8 @@ public class VaultActivity extends AppCompatActivity {
             int finalOk = ok;
             runOnUiThread(() -> {
                 if (isFinishing() || isDestroyed()) return;
-                pd.dismiss(); pickedPaths.clear(); inPickerFolders = false; openPickerFolder = null; MainActivity.markLibraryDirty();
+                if (waitDlg.isShowing()) waitDlg.dismiss();
+                pickedPaths.clear(); inPickerFolders = false; openPickerFolder = null; MainActivity.markLibraryDirty();
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && !delUris.isEmpty()) {
                     try { startIntentSenderForResult(MediaStore.createDeleteRequest(getContentResolver(), delUris).getIntentSender(), 420, null, 0, 0, 0); } catch (Exception ignored) {}
                 }
@@ -275,6 +283,32 @@ public class VaultActivity extends AppCompatActivity {
                 renderVaultView();
             });
         }).start();
+    }
+
+    private AlertDialog showWaitDialog(String title, String message) {
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        int padH = UiHelper.dp(this, 22);
+        int padV = UiHelper.dp(this, 18);
+        row.setPadding(padH, padV, padH, padV);
+
+        ProgressBar pb = new ProgressBar(this);
+        pb.setIndeterminate(true);
+        LinearLayout.LayoutParams pblp = new LinearLayout.LayoutParams(UiHelper.dp(this, 28), UiHelper.dp(this, 28));
+        pblp.setMarginEnd(UiHelper.dp(this, 16));
+        row.addView(pb, pblp);
+
+        TextView tv = new TextView(this);
+        tv.setText(message);
+        tv.setTextColor(0xFFE5E7EB);
+        tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f);
+        row.addView(tv);
+
+        return UiHelper.showDialog(UiHelper.dialogBuilder(this)
+                .setTitle(title)
+                .setView(row)
+                .setCancelable(false));
     }
 
     @Override public void onBackPressed() {

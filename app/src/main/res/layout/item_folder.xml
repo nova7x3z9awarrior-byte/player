@@ -1,48 +1,49 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_marginHorizontal="12dp"
-    android:layout_marginVertical="4dp"
-    android:background="@drawable/bg_card_dark"
-    android:foreground="?attr/selectableItemBackground"
+    android:background="?attr/selectableItemBackground"
     android:gravity="center_vertical"
     android:minHeight="68dp"
     android:orientation="horizontal"
-    android:paddingStart="12dp"
-    android:paddingTop="10dp"
-    android:paddingEnd="6dp"
-    android:paddingBottom="10dp">
+    android:paddingStart="16dp"
+    android:paddingTop="8dp"
+    android:paddingEnd="8dp"
+    android:paddingBottom="8dp">
 
     <FrameLayout
-        android:layout_width="46dp"
-        android:layout_height="46dp"
-        android:background="@drawable/bg_icon_badge">
+        android:layout_width="52dp"
+        android:layout_height="46dp">
 
         <ImageView
             android:id="@+id/ivFolderIcon"
-            android:layout_width="24dp"
-            android:layout_height="24dp"
-            android:layout_gravity="center"
+            android:layout_width="44dp"
+            android:layout_height="44dp"
+            android:layout_gravity="center_vertical|start"
             android:contentDescription="@null"
-            android:src="@drawable/ic_folder"
-            app:tint="@color/nexa_blue_light" />
+            android:src="@drawable/ic_folder" />
 
-        <View
-            android:id="@+id/dotFolderNew"
-            android:layout_width="8dp"
-            android:layout_height="8dp"
+        <TextView
+            android:id="@+id/tvFolderNewCount"
+            android:layout_width="18dp"
+            android:layout_height="18dp"
             android:layout_gravity="top|end"
-            android:layout_margin="5dp"
-            android:background="@drawable/bg_badge_new"
+            android:layout_marginTop="2dp"
+            android:layout_marginEnd="3dp"
+            android:background="@drawable/bg_badge_count"
+            android:gravity="center"
+            android:includeFontPadding="false"
+            android:text="1"
+            android:textColor="#FFFFFF"
+            android:textSize="10sp"
+            android:textStyle="bold"
             android:visibility="gone" />
     </FrameLayout>
 
     <LinearLayout
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:layout_marginStart="12dp"
+        android:layout_marginStart="14dp"
         android:layout_weight="1"
         android:orientation="vertical">
 
@@ -53,8 +54,7 @@
             android:ellipsize="end"
             android:maxLines="1"
             android:textColor="@color/nexa_text_primary"
-            android:textSize="15sp"
-            android:textStyle="bold" />
+            android:textSize="15.5sp" />
 
         <TextView
             android:id="@+id/tvVideoCount"
@@ -62,7 +62,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="2dp"
             android:textColor="@color/nexa_text_secondary"
-            android:textSize="12sp" />
+            android:textSize="12.5sp" />
     </LinearLayout>
 
     <ImageView

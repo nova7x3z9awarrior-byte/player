@@ -48,17 +48,20 @@ class FolderAdapter extends RecyclerView.Adapter<FolderAdapter.VH> {
     @Override public void onBindViewHolder(@NonNull VH h, int pos) {
         FolderItem f = items.get(pos);
         h.tvName.setText(f.name);
-        long totalBytes = 0;
-        boolean hasNew = false;
+        int newCount = 0;
         for (VideoItem v : f.videos) {
-            totalBytes += v.size;
-            if (!hasNew && v.isNew() && !prefs.isWatched(v.path)) hasNew = true;
+            if (v.isNew() && !prefs.isWatched(v.path)) newCount++;
         }
         String countStr = f.videos.size() + (f.videos.size() == 1 ? " video" : " videos");
-        String sizeStr = formatSize(totalBytes);
-        h.tvCount.setText(sizeStr.isEmpty() ? countStr : countStr + " • " + sizeStr);
-        h.dotNew.setVisibility(hasNew ? View.VISIBLE : View.GONE);
-        h.tvName.setTextColor(hasNew ? 0xFF60A5FA : 0xFFF3F4F6);
+        h.tvCount.setText(countStr);
+        if (newCount > 0) {
+            h.tvNewCount.setText(newCount > 99 ? "99+" : String.valueOf(newCount));
+            h.tvNewCount.setVisibility(View.VISIBLE);
+            h.tvName.setTextColor(0xFF4A89F3);
+        } else {
+            h.tvNewCount.setVisibility(View.GONE);
+            h.tvName.setTextColor(0xFFF3F4F6);
+        }
         h.itemView.setOnClickListener(v -> listener.onClick(f));
         h.btnMore.setOnClickListener(v -> listener.onMore(f, v));
         h.itemView.setOnLongClickListener(v -> { listener.onMore(f, h.btnMore); return true; });
@@ -66,24 +69,16 @@ class FolderAdapter extends RecyclerView.Adapter<FolderAdapter.VH> {
 
     @Override public int getItemCount() { return items.size(); }
 
-    private String formatSize(long bytes) {
-        if (bytes <= 0) return "";
-        double mb = bytes / (1024.0 * 1024.0);
-        if (mb >= 1024.0) return String.format(Locale.US, "%.1f GB", mb / 1024.0);
-        return String.format(Locale.US, "%d MB", Math.max(1, Math.round(mb)));
-    }
-
     static class VH extends RecyclerView.ViewHolder {
-        TextView tvName, tvCount;
+        TextView tvName, tvCount, tvNewCount;
         ImageView btnMore, ivFolderIcon;
-        View dotNew;
         VH(View v) {
             super(v);
             tvName = v.findViewById(R.id.tvFolderName);
             tvCount = v.findViewById(R.id.tvVideoCount);
             btnMore = v.findViewById(R.id.btnMoreFolder);
             ivFolderIcon = v.findViewById(R.id.ivFolderIcon);
-            dotNew = v.findViewById(R.id.dotFolderNew);
+            tvNewCount = v.findViewById(R.id.tvFolderNewCount);
         }
     }
 }
