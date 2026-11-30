@@ -20,8 +20,10 @@ jobs:
     timeout-minutes: 45
 
     steps:
-      - name: Checkout source
+      - name: Checkout latest main source
         uses: actions/checkout@v6
+        with:
+          ref: main
 
       - name: Set up JDK 17
         uses: actions/setup-java@v6
