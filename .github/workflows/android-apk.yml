@@ -1,4 +1,4 @@
-name: Nexa Player Android APK Build
+name: Nexa Player Android APK
 
 on:
   push:
@@ -10,21 +10,21 @@ permissions:
   contents: read
 
 concurrency:
-  group: nexa-player-apk-${{ github.ref }}
+  group: nexa-player-android-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
   debug-apk:
-    name: Build Debug APK
+    name: Build debug APK
     runs-on: ubuntu-latest
     timeout-minutes: 45
 
     steps:
-      - name: Check out source
-        uses: actions/checkout@v6
+      - name: Checkout source
+        uses: actions/checkout@v4
 
-      - name: Set up Java 17
-        uses: actions/setup-java@v5
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
@@ -32,20 +32,15 @@ jobs:
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
 
-      - name: Accept Android SDK licences
-        run: yes | sdkmanager --licenses || true
+      - name: Install Android 16 SDK 36.1
+        run: |
+          yes | sdkmanager --licenses
+          sdkmanager "platforms;android-36.1" "build-tools;36.0.0" "platform-tools"
 
       - name: Set up Gradle 9.3.1
-        uses: gradle/actions/setup-gradle@v6
+        uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '9.3.1'
-          validate-wrappers: false
-
-      - name: Show build tool versions
-        run: |
-          java -version
-          gradle --version
-          sdkmanager --list_installed
 
       - name: Create temporary debug signing key
         run: |
@@ -59,10 +54,10 @@ jobs:
             -validity 10000 \
             -dname "CN=Android Debug,O=Android,C=US"
 
-      - name: Build Debug APK
-        run: gradle --no-daemon --stacktrace :app:assembleDebug
+      - name: Assemble debug APK
+        run: gradle --no-daemon :app:assembleDebug
 
-      - name: Upload Debug APK
+      - name: Upload debug APK
         uses: actions/upload-artifact@v4
         with:
           name: NexaPlayer-debug-apk
