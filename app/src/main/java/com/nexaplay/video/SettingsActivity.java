@@ -65,6 +65,18 @@ public class SettingsActivity extends AppCompatActivity {
     private void buildRows() {
         container.removeAllViews();
         rows.clear();
+        addH("CUSTOMIZATION");
+        addC("Accent Color", new String[]{"Cobalt Blue (Default)", "Royal Violet", "Emerald Green", "Crimson Rose", "Warm Amber"}, prefs.getAccentIndex(), i -> {
+            prefs.setAccentIndex(i);
+            buildRows();
+            Toast.makeText(this, "Accent color updated", Toast.LENGTH_SHORT).show();
+        });
+        addS("Show Resume Floating Button", "Quick-resume button on library", prefs.isShowResumeFab(), v -> prefs.raw().edit().putBoolean("show_resume_fab", v).apply());
+        addS("Detailed Video Badges", "Show NEW, SRT, 4K & progress bar", prefs.isShowVideoBadges(), v -> prefs.raw().edit().putBoolean("show_video_badges", v).apply());
+        addC("Grid Columns", new String[]{"2 Columns (Default)", "3 Columns"}, prefs.getGridColumns() == 3 ? 1 : 0, i -> prefs.raw().edit().putInt("grid_cols", i == 1 ? 3 : 2).apply());
+        addS("Show Remaining Time", "Display -00:00 instead of total", prefs.isShowRemainingTime(), v -> prefs.raw().edit().putBoolean("show_rem_time", v).apply());
+        addS("Show Clock With Controls", "Display status bar time when tapped", prefs.isShowPlayerClock(), v -> prefs.raw().edit().putBoolean("show_player_clock", v).apply());
+
         addH("GENERAL");
         addC("Theme", new String[]{"System", "Light", "Dark (Default)"}, prefs.getThemeMode(), i -> prefs.setThemeMode(i));
         addI("App Version", "Suii Player v3.0");

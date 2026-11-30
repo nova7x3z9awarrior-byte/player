@@ -4,16 +4,15 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:layout_margin="5dp"
-    android:background="@drawable/bg_card_dark"
-    android:foreground="?attr/selectableItemBackground"
+    android:background="?attr/selectableItemBackground"
     android:orientation="vertical"
-    android:padding="7dp">
+    android:padding="4dp">
 
     <RelativeLayout
         android:id="@+id/thumbContainer"
         android:layout_width="match_parent"
         android:layout_height="108dp"
-        android:background="#1D2230">
+        android:background="#181C26">
 
         <ImageView
             android:id="@+id/ivThumb"
@@ -33,7 +32,8 @@
             android:text="NEW"
             android:textColor="#FFFFFF"
             android:textSize="8.5sp"
-            android:textStyle="bold" />
+            android:textStyle="bold"
+            android:visibility="gone" />
 
         <TextView
             android:id="@+id/tvThumbDuration"
@@ -49,7 +49,8 @@
             android:text="00:00"
             android:textColor="#FFFFFF"
             android:textSize="10sp"
-            android:textStyle="bold" />
+            android:textStyle="bold"
+            android:visibility="gone" />
 
         <FrameLayout
             android:id="@+id/thumbProgressTrack"
@@ -86,9 +87,8 @@
                 android:layout_height="wrap_content"
                 android:ellipsize="end"
                 android:maxLines="2"
-                android:textColor="@color/nexa_text_primary"
-                android:textSize="13sp"
-                android:textStyle="bold" />
+                android:textColor="#E5E7EB"
+                android:textSize="13sp" />
 
             <LinearLayout
                 android:layout_width="wrap_content"
@@ -101,7 +101,7 @@
                     android:id="@+id/tvVideoMeta"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:textColor="@color/nexa_text_secondary"
+                    android:textColor="#8B93A1"
                     android:textSize="11sp" />
 
                 <TextView

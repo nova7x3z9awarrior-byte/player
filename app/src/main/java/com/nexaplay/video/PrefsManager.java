@@ -52,6 +52,23 @@ public class PrefsManager {
     public void setGridView(boolean g) { p.edit().putBoolean("grid_view", g).apply(); }
     public boolean isShowHidden() { return p.getBoolean("show_hidden", false); }
     public boolean isShowExt() { return p.getBoolean("show_ext", true); }
+    public int getAccentIndex() { return p.getInt("accent_idx", 0); }
+    public void setAccentIndex(int idx) { p.edit().putInt("accent_idx", idx).apply(); }
+    public int getAccentColor() {
+        int[] cols = {0xFF4A89F3, 0xFF8B5CF6, 0xFF10B981, 0xFFF43F5E, 0xFFF59E0B};
+        int idx = Math.max(0, Math.min(cols.length - 1, getAccentIndex()));
+        return cols[idx];
+    }
+    public int getAccentSoftColor() {
+        int[] cols = {0xFF20293D, 0xFF292145, 0xFF14352B, 0xFF3E1C28, 0xFF3B2B14};
+        int idx = Math.max(0, Math.min(cols.length - 1, getAccentIndex()));
+        return cols[idx];
+    }
+    public boolean isShowResumeFab() { return p.getBoolean("show_resume_fab", true); }
+    public boolean isShowVideoBadges() { return p.getBoolean("show_video_badges", false); }
+    public int getGridColumns() { return p.getInt("grid_cols", 2); }
+    public boolean isShowRemainingTime() { return p.getBoolean("show_rem_time", true); }
+    public boolean isShowPlayerClock() { return p.getBoolean("show_player_clock", true); }
 
     public void savePosition(String path, long pos) {
         p.edit().putLong("pos_" + path.hashCode(), pos).apply();

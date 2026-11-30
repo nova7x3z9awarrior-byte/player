@@ -57,7 +57,7 @@ class FolderAdapter extends RecyclerView.Adapter<FolderAdapter.VH> {
         if (newCount > 0) {
             h.tvNewCount.setText(newCount > 99 ? "99+" : String.valueOf(newCount));
             h.tvNewCount.setVisibility(View.VISIBLE);
-            h.tvName.setTextColor(0xFF4A89F3);
+            h.tvName.setTextColor(prefs.getAccentColor());
         } else {
             h.tvNewCount.setVisibility(View.GONE);
             h.tvName.setTextColor(0xFFF3F4F6);
@@ -91,6 +91,7 @@ class VideoAdapter extends RecyclerView.Adapter<VideoAdapter.VH> {
     private final boolean pickerMode;
     private final boolean isGrid;
     private final OnVideoAction listener;
+    private int selectableBgResId = 0;
     private static final ExecutorService EXEC = Executors.newFixedThreadPool(3);
     private final Handler main = new Handler(Looper.getMainLooper());
     private static final LruCache<String, Bitmap> cache = new LruCache<String, Bitmap>(16 * 1024 * 1024) {
@@ -107,61 +108,89 @@ class VideoAdapter extends RecyclerView.Adapter<VideoAdapter.VH> {
     }
 
     @NonNull @Override public VH onCreateViewHolder(@NonNull ViewGroup p, int vt) {
+        if (selectableBgResId == 0) {
+            android.util.TypedValue tv = new android.util.TypedValue();
+            if (p.getContext().getTheme().resolveAttribute(android.R.attr.selectableItemBackground, tv, true)) {
+                selectableBgResId = tv.resourceId;
+            }
+        }
         int layout = isGrid ? R.layout.item_video_grid : R.layout.item_video;
         return new VH(LayoutInflater.from(p.getContext()).inflate(layout, p, false));
     }
 
     @Override public void onBindViewHolder(@NonNull VH h, int pos) {
         VideoItem item = items.get(pos);
+        int accent = prefs.getAccentColor();
+        boolean showBadges = prefs.isShowVideoBadges();
+
         String name = item.title != null ? item.title : "Video";
         if (!prefs.isShowExt() && name.contains(".")) name = name.substring(0, name.lastIndexOf('.'));
         h.tvTitle.setText(name);
-        h.tvBadgeNew.setVisibility(item.isNew() && !item.isVaultItem && !prefs.isWatched(item.path) ? View.VISIBLE : View.GONE);
-        h.tvBadgeSrt.setVisibility(item.hasSrt ? View.VISIBLE : View.GONE);
-        h.tvBadge4k.setVisibility(item.is4K() ? View.VISIBLE : View.GONE);
+
+        long saved = !item.isVaultItem && item.path != null ? prefs.getPosition(item.path) : 0;
+        boolean hasProgress = saved > 1000 && item.duration > 0;
+        h.tvTitle.setTextColor(hasProgress ? accent : 0xFFE5E7EB);
+
+        h.tvBadgeNew.setVisibility(showBadges && item.isNew() && !item.isVaultItem && !prefs.isWatched(item.path) ? View.VISIBLE : View.GONE);
+        h.tvBadgeSrt.setVisibility(showBadges && item.hasSrt ? View.VISIBLE : View.GONE);
+        h.tvBadge4k.setVisibility(showBadges && item.is4K() ? View.VISIBLE : View.GONE);
         if (h.ivFavStar != null) {
             h.ivFavStar.setVisibility(!item.isVaultItem && item.path != null && prefs.isFavorite(item.path) ? View.VISIBLE : View.GONE);
         }
 
         if (h.tvThumbDuration != null) {
             h.tvThumbDuration.setText(fmt(item.duration));
-            h.tvThumbDuration.setVisibility(item.duration > 0 ? View.VISIBLE : View.GONE);
+            h.tvThumbDuration.setVisibility(showBadges && item.duration > 0 ? View.VISIBLE : View.GONE);
         }
 
-        long saved = !item.isVaultItem && item.path != null ? prefs.getPosition(item.path) : 0;
         String resTag = qualityTag(item.width, item.height);
         String sizeTag = formatSize(item.size);
-        if (saved > 1000 && item.duration > 0) {
-            h.tvMeta.setText(fmt(saved) + " / " + fmt(item.duration) + (sizeTag.isEmpty() ? "" : " • " + sizeTag));
-            h.thumbProgressTrack.setVisibility(View.VISIBLE);
-            final float ratio = Math.min(1f, saved / (float) item.duration);
-            h.thumbProgressTrack.post(() -> {
-                int tw = h.thumbProgressTrack.getWidth();
-                if (tw <= 0) tw = (int) (124 * h.itemView.getResources().getDisplayMetrics().density);
-                ViewGroup.LayoutParams lp = h.thumbProgressFill.getLayoutParams();
-                lp.width = Math.max(6, (int) (tw * ratio));
-                h.thumbProgressFill.setLayoutParams(lp);
-            });
+        if (hasProgress) {
+            String progressText = fmt(saved) + "/" + fmt(item.duration);
+            if (showBadges && !sizeTag.isEmpty()) progressText += " • " + sizeTag;
+            h.tvMeta.setText(progressText);
+            h.tvMeta.setTextColor(accent);
+            if (showBadges) {
+                h.thumbProgressTrack.setVisibility(View.VISIBLE);
+                h.thumbProgressFill.setBackgroundColor(accent);
+                final float ratio = Math.min(1f, saved / (float) item.duration);
+                h.thumbProgressTrack.post(() -> {
+                    int tw = h.thumbProgressTrack.getWidth();
+                    if (tw <= 0) tw = (int) (134 * h.itemView.getResources().getDisplayMetrics().density);
+                    ViewGroup.LayoutParams lp = h.thumbProgressFill.getLayoutParams();
+                    lp.width = Math.max(6, (int) (tw * ratio));
+                    h.thumbProgressFill.setLayoutParams(lp);
+                });
+            } else {
+                h.thumbProgressTrack.setVisibility(View.GONE);
+            }
         } else {
-            StringBuilder meta = new StringBuilder();
-            if (item.isVaultItem) meta.append("Encrypted");
-            if (!resTag.isEmpty()) {
-                if (meta.length() > 0) meta.append(" • ");
-                meta.append(resTag);
+            h.tvMeta.setTextColor(0xFF8B93A1);
+            if (showBadges) {
+                StringBuilder meta = new StringBuilder();
+                if (item.isVaultItem) meta.append("Encrypted");
+                if (!resTag.isEmpty()) {
+                    if (meta.length() > 0) meta.append(" • ");
+                    meta.append(resTag);
+                }
+                if (!sizeTag.isEmpty()) {
+                    if (meta.length() > 0) meta.append(" • ");
+                    meta.append(sizeTag);
+                }
+                if (meta.length() == 0) meta.append(fmt(item.duration));
+                h.tvMeta.setText(meta.toString());
+            } else {
+                h.tvMeta.setText(item.isVaultItem ? "Encrypted" : fmt(item.duration));
             }
-            if (!sizeTag.isEmpty()) {
-                if (meta.length() > 0) meta.append(" • ");
-                meta.append(sizeTag);
-            }
-            if (meta.length() == 0) meta.append(fmt(item.duration));
-            h.tvMeta.setText(meta.toString());
             h.thumbProgressTrack.setVisibility(View.GONE);
         }
 
         if (selectedPaths.contains(item.path)) {
-            h.root.setBackgroundColor(0xFF1F3256);
+            h.root.setBackgroundColor(prefs.getAccentSoftColor());
+        } else if (selectableBgResId != 0) {
+            h.root.setBackgroundResource(selectableBgResId);
         } else {
-            h.root.setBackgroundResource(R.drawable.bg_card_dark);
+            h.root.setBackgroundColor(android.graphics.Color.TRANSPARENT);
         }
         h.btnMore.setVisibility(pickerMode ? View.GONE : View.VISIBLE);
         h.ivThumb.setImageBitmap(null);

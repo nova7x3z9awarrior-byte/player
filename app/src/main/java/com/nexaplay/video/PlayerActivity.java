@@ -74,7 +74,7 @@ public class PlayerActivity extends AppCompatActivity {
     private PrefsManager prefs;
     private VaultManager vaultManager;
 
-    private RelativeLayout controlsOverlay;
+    private RelativeLayout controlsOverlay, lockOverlay;
     private LinearLayout topArea, verticalHudPill, seekHudContainer;
     private View nightOverlay, verticalFillBar;
     private FrameLayout verticalTrackBox;
@@ -98,6 +98,11 @@ public class PlayerActivity extends AppCompatActivity {
     private AudioManager.OnAudioFocusChangeListener focusListener;
 
     private final Handler handler = new Handler(Looper.getMainLooper());
+    private final Runnable hideUnlockRun = () -> {
+        if (!isFinishing() && !isDestroyed() && btnUnlock != null && isLocked) {
+            btnUnlock.setVisibility(View.GONE);
+        }
+    };
     private final Runnable hideRun = () -> {
         if (!isFinishing() && !isDestroyed() && !isModalOpen && controlsOverlay != null && mMediaPlayer != null && mMediaPlayer.isPlaying()) {
             controlsOverlay.setVisibility(View.GONE);
@@ -138,6 +143,7 @@ public class PlayerActivity extends AppCompatActivity {
         mVideoLayout = findViewById(R.id.vlcVideoLayout);
         nightOverlay = findViewById(R.id.nightOverlay);
         controlsOverlay = findViewById(R.id.controlsOverlay);
+        lockOverlay = findViewById(R.id.lockOverlay);
         topArea = findViewById(R.id.topArea);
         verticalHudPill = findViewById(R.id.verticalHudPill);
         tvVerticalPercent = findViewById(R.id.tvVerticalPercent);
@@ -162,6 +168,12 @@ public class PlayerActivity extends AppCompatActivity {
         btnMute = findViewById(R.id.btnMute);
         seekBar = findViewById(R.id.seekBar);
 
+        if (prefs.getAccentIndex() > 0) {
+            int ac = prefs.getAccentColor();
+            seekBar.setProgressTintList(ColorStateList.valueOf(ac));
+            seekBar.setThumbTintList(ColorStateList.valueOf(ac));
+        }
+
         WindowInsetsControllerCompat ic = WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
         if (ic != null) {
             ic.setAppearanceLightStatusBars(false);
@@ -173,6 +185,9 @@ public class PlayerActivity extends AppCompatActivity {
         ViewCompat.setOnApplyWindowInsetsListener(controlsOverlay, (v, insets) -> {
             Insets sys = insets.getInsetsIgnoringVisibility(WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout());
             v.setPadding(sys.left, 0, sys.right, sys.bottom);
+            if (lockOverlay != null) {
+                lockOverlay.setPadding(sys.left, 0, sys.right, sys.bottom);
+            }
             if (topArea != null) {
                 topArea.setPadding(0, Math.max(UiHelper.dp(this, 6), sys.top), 0, 0);
             }
@@ -394,17 +409,23 @@ public class PlayerActivity extends AppCompatActivity {
     }
 
     private void showSystemBars() {
+        boolean showClock = prefs == null || prefs.isShowPlayerClock();
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             WindowInsetsController c = getWindow().getInsetsController();
             if (c != null) {
-                c.show(WindowInsets.Type.statusBars() | WindowInsets.Type.navigationBars());
+                if (showClock) c.show(WindowInsets.Type.statusBars() | WindowInsets.Type.navigationBars());
+                else {
+                    c.hide(WindowInsets.Type.statusBars());
+                    c.show(WindowInsets.Type.navigationBars());
+                }
                 c.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
             }
         } else {
-            getWindow().getDecorView().setSystemUiVisibility(
-                    View.SYSTEM_UI_FLAG_LAYOUT_STABLE
-                            | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
-                            | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN);
+            int flags = View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+                    | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+                    | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN;
+            if (!showClock) flags |= View.SYSTEM_UI_FLAG_FULLSCREEN;
+            getWindow().getDecorView().setSystemUiVisibility(flags);
         }
     }
 
@@ -528,6 +549,13 @@ public class PlayerActivity extends AppCompatActivity {
         }
     }
 
+    private String formatEndTime(long posMs, long totalMs) {
+        if (prefs != null && !prefs.isShowRemainingTime()) {
+            return fmt(Math.max(0, totalMs));
+        }
+        return "-" + fmt(Math.max(0, totalMs - posMs));
+    }
+
     private void fastSeekTo(long positionMs, boolean updateUi) {
         if (mMediaPlayer == null) return;
         long length = Math.max(totalLen, mMediaPlayer.getLength());
@@ -538,7 +566,7 @@ public class PlayerActivity extends AppCompatActivity {
         if (updateUi) {
             if (!isDraggingSeek) seekBar.setProgress((int) target);
             tvCurrentTime.setText(fmt(target));
-            tvRemainingTime.setText("-" + fmt(Math.max(0, length - target)));
+            tvRemainingTime.setText(formatEndTime(target, length));
         }
     }
 
@@ -554,7 +582,7 @@ public class PlayerActivity extends AppCompatActivity {
                 if (len > 0) {
                     totalLen = len;
                     seekBar.setMax((int) len);
-                    tvRemainingTime.setText("-" + fmt(len));
+                    tvRemainingTime.setText(formatEndTime(0, len));
                 }
             } else if (ev.type == MediaPlayer.Event.TimeChanged) {
                 long t = ev.getTimeChanged();
@@ -569,7 +597,7 @@ public class PlayerActivity extends AppCompatActivity {
                 if (!isDraggingSeek) {
                     seekBar.setProgress((int) t);
                     tvCurrentTime.setText(fmt(t));
-                    tvRemainingTime.setText("-" + fmt(Math.max(0, totalLen - t)));
+                    tvRemainingTime.setText(formatEndTime(t, totalLen));
                 }
             } else if (ev.type == MediaPlayer.Event.Playing) {
                 btnPlayPause.setImageResource(R.drawable.ic_pause);
@@ -605,7 +633,7 @@ public class PlayerActivity extends AppCompatActivity {
             @Override public void onProgressChanged(SeekBar sb, int p, boolean u) {
                 if (u) {
                     tvCurrentTime.setText(fmt(p));
-                    tvRemainingTime.setText("-" + fmt(Math.max(0, totalLen - p)));
+                    tvRemainingTime.setText(formatEndTime(p, totalLen));
                     long now = SystemClock.elapsedRealtime();
                     if (now - lastLiveSeekMs >= 90L) {
                         lastLiveSeekMs = now;
@@ -726,16 +754,18 @@ public class PlayerActivity extends AppCompatActivity {
         btnLockScreen.setOnClickListener(v -> {
             isLocked = true;
             kidsLock = false;
+            handler.removeCallbacks(hideRun);
             controlsOverlay.setVisibility(View.GONE);
             hideSystemUI();
-            btnUnlock.setVisibility(View.VISIBLE);
+            showUnlockBtnTemporarily();
         });
         btnLockScreen.setOnLongClickListener(v -> {
             isLocked = true;
             kidsLock = true;
+            handler.removeCallbacks(hideRun);
             controlsOverlay.setVisibility(View.GONE);
             hideSystemUI();
-            btnUnlock.setVisibility(View.VISIBLE);
+            showUnlockBtnTemporarily();
             showHud("Kids Lock Active (Long-press to unlock)");
             return true;
         });
@@ -743,15 +773,18 @@ public class PlayerActivity extends AppCompatActivity {
         btnUnlock.setOnClickListener(v -> {
             if (!kidsLock) {
                 isLocked = false;
+                handler.removeCallbacks(hideUnlockRun);
                 btnUnlock.setVisibility(View.GONE);
                 showControls();
             } else {
                 showHud("Long-press lock to exit");
+                showUnlockBtnTemporarily();
             }
         });
         btnUnlock.setOnLongClickListener(v -> {
             isLocked = false;
             kidsLock = false;
+            handler.removeCallbacks(hideUnlockRun);
             btnUnlock.setVisibility(View.GONE);
             showControls();
             return true;
@@ -1368,7 +1401,12 @@ public class PlayerActivity extends AppCompatActivity {
         GestureDetector gd = new GestureDetector(this, new GestureDetector.SimpleOnGestureListener() {
             @Override public boolean onSingleTapConfirmed(MotionEvent e) {
                 if (isLocked) {
-                    btnUnlock.setVisibility(btnUnlock.getVisibility() == View.VISIBLE ? View.GONE : View.VISIBLE);
+                    if (btnUnlock.getVisibility() == View.VISIBLE) {
+                        handler.removeCallbacks(hideUnlockRun);
+                        btnUnlock.setVisibility(View.GONE);
+                    } else {
+                        showUnlockBtnTemporarily();
+                    }
                     return true;
                 }
                 if (!prefs.isGestureTap()) return true;
@@ -1550,6 +1588,12 @@ public class PlayerActivity extends AppCompatActivity {
         tvSeekTarget.setText(fmt(targetMs));
         tvSeekDelta.setText("[" + (deltaMs >= 0 ? "+" : "-") + fmt(Math.abs(deltaMs)) + "]");
         handler.postDelayed(hideHudRun, 800);
+    }
+
+    private void showUnlockBtnTemporarily() {
+        handler.removeCallbacks(hideUnlockRun);
+        btnUnlock.setVisibility(View.VISIBLE);
+        handler.postDelayed(hideUnlockRun, 3000L);
     }
 
     private void showControls() {

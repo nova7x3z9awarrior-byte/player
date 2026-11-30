@@ -5,8 +5,11 @@ import android.content.ContentUris;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.content.res.ColorStateList;
 import android.database.Cursor;
 import android.graphics.Color;
+import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -23,6 +26,7 @@ import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.animation.OvershootInterpolator;
 import android.view.inputmethod.InputMethodManager;
 import android.widget.EditText;
 import android.widget.ImageView;
@@ -39,6 +43,7 @@ import androidx.appcompat.app.AppCompatDelegate;
 import androidx.appcompat.widget.SearchView;
 import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
+import androidx.core.content.res.ResourcesCompat;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowCompat;
@@ -46,6 +51,7 @@ import androidx.core.view.WindowInsetsCompat;
 import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
+import com.google.android.material.appbar.AppBarLayout;
 import com.google.android.material.bottomsheet.BottomSheetDialog;
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -62,18 +68,20 @@ import java.util.concurrent.Executors;
 
 public class MainActivity extends AppCompatActivity {
     private RecyclerView recyclerView;
-    private TextView tvTopTitle, tvEmpty, tvSelectedCount, tvAllFoldersDrop, tvResumeTitle, tvNavVideo, tvNavSettings, tvCountSummary, tvChipRecentlyAdded;
+    private AppBarLayout appBarLayout;
+    private TextView tvTopTitle, tvEmpty, tvSelectedCount, tvAllFoldersDrop, tvResumeTitle, tvNavVideo, tvNavSettings, tvCountSummary, tvChipRecentlyAdded, btnEmptyAction;
     private ImageView btnBackMain, ivBrandLogo, btnViewToggle, ivNavVideo, ivNavSettings;
     private SearchView searchView;
     private ProgressBar scanProgressBar;
     private LinearLayout multiSelectBar, fabResumePill, emptyContainer, chipRecentlyAdded, chipRecent, chipFavs, chipPlaylist;
-    private View chipBar, subFilterBar, mainRoot, settingsTabPanel;
+    private View chipBar, subFilterBar, mainRoot, settingsTabPanel, homeCoordinator, collapsibleHeader;
     private PrefsManager prefs;
     private VaultManager vaultManager;
+    private Typeface brandTypeface, regularTitleTypeface;
     private final ExecutorService scanExec = Executors.newSingleThreadExecutor();
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private volatile boolean scanRunning = false;
-    private boolean searchHasText = false, sortAsc = true, resumeCollapsed = false;
+    private boolean searchHasText = false, sortAsc = true, resumeCollapsed = false, headerWasCollapsed = false;
     private static volatile boolean libraryLoaded = false;
     private static final ArrayList<FolderItem> cachedFolders = new ArrayList<>();
     private static final ArrayList<VideoItem> cachedVideos = new ArrayList<>();
@@ -105,9 +113,13 @@ public class MainActivity extends AppCompatActivity {
         vaultManager = new VaultManager(this);
 
         mainRoot = findViewById(R.id.mainRoot);
+        homeCoordinator = findViewById(R.id.homeCoordinator);
+        appBarLayout = findViewById(R.id.appBarLayout);
+        collapsibleHeader = findViewById(R.id.collapsibleHeader);
         recyclerView = findViewById(R.id.recyclerView);
         tvTopTitle = findViewById(R.id.tvTopTitle);
         tvEmpty = findViewById(R.id.tvEmpty);
+        btnEmptyAction = findViewById(R.id.btnEmptyAction);
         emptyContainer = findViewById(R.id.emptyContainer);
         tvSelectedCount = findViewById(R.id.tvSelectedCount);
         tvCountSummary = findViewById(R.id.tvCountSummary);
@@ -133,6 +145,11 @@ public class MainActivity extends AppCompatActivity {
         tvNavVideo = findViewById(R.id.tvNavVideo);
         tvNavSettings = findViewById(R.id.tvNavSettings);
 
+        try { brandTypeface = ResourcesCompat.getFont(this, R.font.outfit); } catch (Exception ignored) {}
+        try { regularTitleTypeface = ResourcesCompat.getFont(this, R.font.plus_jakarta_sans); } catch (Exception ignored) {}
+        if (brandTypeface == null) brandTypeface = Typeface.DEFAULT_BOLD;
+        if (regularTitleTypeface == null) regularTitleTypeface = Typeface.DEFAULT;
+
         ViewCompat.setOnApplyWindowInsetsListener(mainRoot, (v, insets) -> {
             Insets sys = insets.getInsets(WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout());
             v.setPadding(sys.left, sys.top, sys.right, sys.bottom);
@@ -140,6 +157,7 @@ public class MainActivity extends AppCompatActivity {
         });
 
         styleSearchView();
+        setupHeaderBounce();
 
         btnBackMain.setOnClickListener(v -> { closeSearch(); openFolder = null; category = 0; renderLocal(); });
         btnViewToggle.setOnClickListener(v -> {
@@ -147,11 +165,8 @@ public class MainActivity extends AppCompatActivity {
             renderLocal();
         });
         findViewById(R.id.btnSort).setOnClickListener(v -> showSortSheet());
-        findViewById(R.id.btnEmptyAction).setOnClickListener(v -> refreshLibrary());
-        findViewById(R.id.btnSearch).setOnClickListener(v -> {
-            if (searchView.getVisibility() == View.VISIBLE) closeSearch();
-            else { searchHasText = false; searchView.setVisibility(View.VISIBLE); searchView.setIconified(false); searchView.requestFocus(); }
-        });
+        btnEmptyAction.setOnClickListener(v -> checkPerms());
+        findViewById(R.id.btnSearch).setOnClickListener(v -> toggleSearch());
         findViewById(R.id.btnTopMore).setOnClickListener(this::showTopMoreMenu);
         tvAllFoldersDrop.setOnClickListener(v -> {
             PopupMenu pm = UiHelper.popupMenu(this, v);
@@ -197,8 +212,20 @@ public class MainActivity extends AppCompatActivity {
         setupMultiSelect();
         setupResumeFabScroll();
         fabResumePill.setOnClickListener(v -> resumeLast());
-        findViewById(R.id.navVideoTab).setOnClickListener(v -> { navMode = 0; renderLocal(); });
-        findViewById(R.id.navSettingsTab).setOnClickListener(v -> { closeSearch(); showSettingsTab(); });
+        findViewById(R.id.navVideoTab).setOnClickListener(v -> {
+            if (navMode != 0) {
+                navMode = 0;
+                renderLocal();
+                animateNavPill(ivNavVideo);
+            }
+        });
+        findViewById(R.id.navSettingsTab).setOnClickListener(v -> {
+            if (navMode != 1) {
+                closeSearch();
+                showSettingsTab();
+                animateNavPill(ivNavSettings);
+            }
+        });
 
         updateLayoutManager();
         if (!libraryLoaded) loadCacheFromDisk(this);
@@ -262,26 +289,89 @@ public class MainActivity extends AppCompatActivity {
         fabResumePill.setLayoutParams(lp);
     }
 
-    private void refreshLibrary() {
-        if (!hasPerm()) {
-            checkPerms();
-            return;
+    private void toggleSearch() {
+        if (searchView.getVisibility() == View.VISIBLE) {
+            closeSearch();
+        } else {
+            if (appBarLayout != null) appBarLayout.setExpanded(true, true);
+            searchHasText = false;
+            searchView.setVisibility(View.VISIBLE);
+            searchView.setIconified(false);
+            searchView.requestFocus();
         }
-        markLibraryDirty();
-        loadVideos(false);
+    }
+
+    private void setupHeaderBounce() {
+        if (appBarLayout == null || collapsibleHeader == null) return;
+        appBarLayout.addOnOffsetChangedListener((ab, verticalOffset) -> {
+            int range = ab.getTotalScrollRange();
+            if (range <= 0) return;
+            if (verticalOffset <= -Math.max(12, (int) (range * 0.45f))) {
+                headerWasCollapsed = true;
+            } else if (verticalOffset == 0 && headerWasCollapsed) {
+                headerWasCollapsed = false;
+                collapsibleHeader.animate().cancel();
+                collapsibleHeader.setTranslationY(-UiHelper.dp(this, 8));
+                collapsibleHeader.animate()
+                        .translationY(0f)
+                        .setDuration(280)
+                        .setInterpolator(new OvershootInterpolator(2.2f))
+                        .start();
+            }
+        });
+    }
+
+    private void animateNavPill(View pill) {
+        if (pill == null) return;
+        pill.animate().cancel();
+        pill.setScaleX(0.84f);
+        pill.setScaleY(0.88f);
+        pill.setAlpha(0.75f);
+        pill.animate()
+                .scaleX(1f)
+                .scaleY(1f)
+                .alpha(1f)
+                .setDuration(180)
+                .setInterpolator(new OvershootInterpolator(1.6f))
+                .start();
+    }
+
+    private void applyCustomAccent() {
+        int accent = prefs.getAccentColor();
+        int accentSoft = prefs.getAccentSoftColor();
+        GradientDrawable fabBg = new GradientDrawable();
+        fabBg.setColor(accent);
+        fabBg.setCornerRadius(UiHelper.dp(this, 24));
+        fabResumePill.setBackground(fabBg);
+        scanProgressBar.setIndeterminateTintList(ColorStateList.valueOf(accent));
+
+        GradientDrawable pillBg = new GradientDrawable();
+        pillBg.setColor(accentSoft);
+        pillBg.setCornerRadius(UiHelper.dp(this, 14));
+        if (navMode == 0) {
+            ivNavVideo.setBackground(pillBg);
+            ivNavSettings.setBackground(null);
+        } else {
+            ivNavSettings.setBackground(pillBg);
+            ivNavVideo.setBackground(null);
+        }
     }
 
     private void showTopMoreMenu(View v) {
         PopupMenu pm = UiHelper.popupMenu(this, v);
-        pm.getMenu().add(0, 1, 0, "Select videos");
-        pm.getMenu().add(0, 2, 1, "Refresh library");
+        if (navMode == 0 && (openFolder != null || category > 1)) {
+            pm.getMenu().add(0, 4, 0, "Search");
+        }
+        if (navMode == 0) {
+            pm.getMenu().add(0, 1, 1, "Select videos");
+        }
         pm.getMenu().add(0, 3, 2, "Settings");
         pm.setOnMenuItemClickListener(m -> {
-            if (m.getItemId() == 1) {
+            if (m.getItemId() == 4) {
+                toggleSearch();
+            } else if (m.getItemId() == 1) {
                 if (openFolder == null && category == 0) { category = 1; renderLocal(); }
                 if (!filteredVideos.isEmpty()) { selectedPaths.add(filteredVideos.get(0).path); updateBatchBar(); }
-            } else if (m.getItemId() == 2) {
-                refreshLibrary();
             } else if (m.getItemId() == 3) {
                 startActivity(new Intent(this, SettingsActivity.class));
             }
@@ -352,15 +442,25 @@ public class MainActivity extends AppCompatActivity {
     @Override protected void onResume() {
         super.onResume();
         tvResumeTitle.setText(prefs.getLastTitle());
+        applyCustomAccent();
+        if (navMode == 0) {
+            fabResumePill.setVisibility(prefs.isShowResumeFab() && prefs.getHistoryPaths().length > 0 ? View.VISIBLE : View.GONE);
+            updateLayoutManager();
+        }
         if (hasPerm() && !libraryLoaded) loadVideos(false);
-        else if (recyclerView.getAdapter() != null) recyclerView.getAdapter().notifyDataSetChanged();
+        else if (navMode == 0) {
+            if (openFolder != null) attachVideoAdapter();
+            else if (category == 0) attachFolderAdapter();
+            else attachVideoAdapter();
+        }
     }
 
     @Override protected void onDestroy() { super.onDestroy(); scanExec.shutdownNow(); }
 
     private void updateLayoutManager() {
         boolean g = prefs.isGridView();
-        recyclerView.setLayoutManager(g ? new GridLayoutManager(this, 2) : new LinearLayoutManager(this));
+        int cols = prefs.getGridColumns();
+        recyclerView.setLayoutManager(g ? new GridLayoutManager(this, cols) : new LinearLayoutManager(this));
         btnViewToggle.setImageResource(g ? R.drawable.ic_grid : R.drawable.ic_list);
         btnViewToggle.setVisibility(View.VISIBLE);
     }
@@ -484,31 +584,58 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void updateChipStates() {
-        chipRecentlyAdded.setBackgroundResource(category == 5 ? R.drawable.bg_chip_active : R.drawable.bg_chip_pill);
+        int accent = prefs.getAccentColor();
+        GradientDrawable activeChipBg = new GradientDrawable();
+        activeChipBg.setColor(accent);
+        activeChipBg.setCornerRadius(UiHelper.dp(this, 18));
+
+        if (category == 5) chipRecentlyAdded.setBackground(activeChipBg);
+        else chipRecentlyAdded.setBackgroundResource(R.drawable.bg_chip_pill);
         tvChipRecentlyAdded.setTextColor(category == 5 ? Color.WHITE : 0xFFF3F4F6);
-        chipRecent.setBackgroundResource(category == 2 ? R.drawable.bg_chip_active : R.drawable.bg_chip_pill);
-        chipFavs.setBackgroundResource(category == 3 ? R.drawable.bg_chip_active : R.drawable.bg_chip_pill);
-        chipPlaylist.setBackgroundResource(category == 4 ? R.drawable.bg_chip_active : R.drawable.bg_chip_pill);
+
+        if (category == 2) chipRecent.setBackground(activeChipBg.getConstantState().newDrawable());
+        else chipRecent.setBackgroundResource(R.drawable.bg_chip_pill);
+
+        if (category == 3) chipFavs.setBackground(activeChipBg.getConstantState().newDrawable());
+        else chipFavs.setBackgroundResource(R.drawable.bg_chip_pill);
+
+        if (category == 4) chipPlaylist.setBackground(activeChipBg.getConstantState().newDrawable());
+        else chipPlaylist.setBackgroundResource(R.drawable.bg_chip_pill);
+    }
+
+    private void styleTopTitle(boolean isBrandHome) {
+        if (isBrandHome) {
+            tvTopTitle.setTypeface(brandTypeface, Typeface.BOLD);
+            tvTopTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f);
+            tvTopTitle.setLetterSpacing(0.015f);
+        } else {
+            tvTopTitle.setTypeface(regularTitleTypeface, Typeface.NORMAL);
+            tvTopTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18.5f);
+            tvTopTitle.setLetterSpacing(0f);
+        }
     }
 
     private void renderLocal() {
         navMode = 0;
         settingsTabPanel.setVisibility(View.GONE);
+        homeCoordinator.setVisibility(View.VISIBLE);
         recyclerView.setVisibility(View.VISIBLE);
-        ivNavVideo.setBackgroundResource(R.drawable.bg_nav_pill);
-        ivNavSettings.setBackgroundResource(0);
+        applyCustomAccent();
         tvNavVideo.setTextColor(Color.WHITE);
         tvNavSettings.setTextColor(0xFF9CA3AF);
+
+        if (appBarLayout != null) appBarLayout.setExpanded(true, false);
+        headerWasCollapsed = false;
 
         boolean isHome = (openFolder == null && (category == 0 || category == 1));
         chipBar.setVisibility(isHome ? View.VISIBLE : View.GONE);
         subFilterBar.setVisibility(View.VISIBLE);
         tvAllFoldersDrop.setVisibility(isHome ? View.VISIBLE : View.GONE);
         tvAllFoldersDrop.setText(category == 1 ? "All videos  ▾" : "All folders  ▾");
-        fabResumePill.setVisibility(prefs.getHistoryPaths().length > 0 ? View.VISIBLE : View.GONE);
+        fabResumePill.setVisibility(prefs.isShowResumeFab() && prefs.getHistoryPaths().length > 0 ? View.VISIBLE : View.GONE);
         tvResumeTitle.setText(prefs.getLastTitle());
         setResumeFabCollapsed(false);
-        findViewById(R.id.btnSearch).setVisibility(View.VISIBLE);
+        findViewById(R.id.btnSearch).setVisibility(isHome ? View.VISIBLE : View.GONE);
 
         updateChipStates();
         updateLayoutManager();
@@ -517,6 +644,7 @@ public class MainActivity extends AppCompatActivity {
             for (FolderItem f : allFolders) if (f.name.equals(openFolder.name)) { openFolder = f; break; }
             btnBackMain.setVisibility(View.VISIBLE);
             ivBrandLogo.setVisibility(View.GONE);
+            styleTopTitle(false);
             tvTopTitle.setText(openFolder.name);
             tvTopTitle.setTextColor(0xFFF3F4F6);
             currentVideos.clear(); currentVideos.addAll(openFolder.videos);
@@ -526,10 +654,12 @@ public class MainActivity extends AppCompatActivity {
         if (category > 1) {
             btnBackMain.setVisibility(View.VISIBLE);
             ivBrandLogo.setVisibility(View.GONE);
+            styleTopTitle(false);
             tvTopTitle.setTextColor(0xFFF3F4F6);
         } else {
             btnBackMain.setVisibility(View.GONE);
             ivBrandLogo.setVisibility(View.VISIBLE);
+            styleTopTitle(true);
             tvTopTitle.setText(R.string.app_name);
             tvTopTitle.setTextColor(0xFFF3F4F6);
         }
@@ -577,21 +707,19 @@ public class MainActivity extends AppCompatActivity {
     private void showSettingsTab() {
         navMode = 1;
         settingsTabPanel.setVisibility(View.VISIBLE);
-        chipBar.setVisibility(View.GONE);
-        subFilterBar.setVisibility(View.GONE);
+        homeCoordinator.setVisibility(View.GONE);
         scanProgressBar.setVisibility(View.GONE);
         searchView.setVisibility(View.GONE);
         multiSelectBar.setVisibility(View.GONE);
-        recyclerView.setVisibility(View.GONE);
         emptyContainer.setVisibility(View.GONE);
         fabResumePill.setVisibility(View.GONE);
         btnBackMain.setVisibility(View.GONE);
         ivBrandLogo.setVisibility(View.GONE);
         findViewById(R.id.btnSearch).setVisibility(View.GONE);
+        styleTopTitle(false);
         tvTopTitle.setText("Settings");
         tvTopTitle.setTextColor(0xFFF3F4F6);
-        ivNavVideo.setBackgroundResource(0);
-        ivNavSettings.setBackgroundResource(R.drawable.bg_nav_pill);
+        applyCustomAccent();
         tvNavVideo.setTextColor(0xFF9CA3AF);
         tvNavSettings.setTextColor(Color.WHITE);
     }
@@ -599,6 +727,7 @@ public class MainActivity extends AppCompatActivity {
     private void attachFolderAdapter() {
         tvCountSummary.setText(filteredFolders.size() + (filteredFolders.size() == 1 ? " folder" : " folders"));
         tvEmpty.setText("No videos found on device");
+        btnEmptyAction.setVisibility(hasPerm() ? View.GONE : View.VISIBLE);
         emptyContainer.setVisibility(filteredFolders.isEmpty() && !scanRunning ? View.VISIBLE : View.GONE);
         recyclerView.setAdapter(new FolderAdapter(filteredFolders, prefs, prefs.isGridView(), new FolderAdapter.OnFolderClick() {
             @Override public void onClick(FolderItem f) { closeSearch(); openFolder = f; renderLocal(); }
@@ -611,6 +740,7 @@ public class MainActivity extends AppCompatActivity {
     private void attachVideoAdapter() {
         tvCountSummary.setText(filteredVideos.size() + (filteredVideos.size() == 1 ? " video" : " videos"));
         tvEmpty.setText("No videos here yet");
+        btnEmptyAction.setVisibility(hasPerm() ? View.GONE : View.VISIBLE);
         emptyContainer.setVisibility(filteredVideos.isEmpty() && !scanRunning ? View.VISIBLE : View.GONE);
         recyclerView.setAdapter(new VideoAdapter(filteredVideos, selectedPaths, prefs, false, prefs.isGridView(), new VideoAdapter.OnVideoAction() {
             @Override public void onPlay(int pos) { if (pos >= 0 && pos < filteredVideos.size()) playList(filteredVideos, pos, false); }

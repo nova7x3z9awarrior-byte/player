@@ -179,18 +179,25 @@
         android:textStyle="bold"
         android:visibility="gone" />
 
-    <ImageView
-        android:id="@+id/btnUnlock"
-        android:layout_width="48dp"
-        android:layout_height="48dp"
-        android:layout_alignParentStart="true"
-        android:layout_centerVertical="true"
-        android:layout_marginStart="16dp"
-        android:background="@drawable/bg_pill_circle"
-        android:contentDescription="@string/cd_unlock_screen"
-        android:padding="12dp"
-        android:src="@drawable/ic_unlock"
-        android:visibility="gone" />
+    <RelativeLayout
+        android:id="@+id/lockOverlay"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent">
+
+        <ImageView
+            android:id="@+id/btnUnlock"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:layout_alignParentStart="true"
+            android:layout_alignParentBottom="true"
+            android:layout_marginStart="16dp"
+            android:layout_marginBottom="15dp"
+            android:background="@drawable/bg_pill_circle"
+            android:contentDescription="@string/cd_unlock_screen"
+            android:padding="12dp"
+            android:src="@drawable/ic_unlock"
+            android:visibility="gone" />
+    </RelativeLayout>
 
     <RelativeLayout
         android:id="@+id/controlsOverlay"
