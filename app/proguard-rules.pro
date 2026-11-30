@@ -1,0 +1,4 @@
+-keep class org.videolan.libvlc.** { *; }
+-keep class org.videolan.medialibrary.** { *; }
+-keepclasseswithmembernames class * { native <methods>; }
+-dontwarn org.videolan.**

@@ -1,0 +1,449 @@
+<?xml version="1.0" encoding="utf-8"?>
+<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#000000"
+    android:keepScreenOn="true">
+
+    <org.videolan.libvlc.util.VLCVideoLayout
+        android:id="@+id/vlcVideoLayout"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:fitsSystemWindows="false" />
+
+    <View
+        android:id="@+id/nightOverlay"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="#66190700"
+        android:visibility="gone" />
+
+    <View
+        android:id="@+id/touchOverlay"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent" />
+
+    <LinearLayout
+        android:id="@+id/verticalHudPill"
+        android:layout_width="54dp"
+        android:layout_height="205dp"
+        android:layout_alignParentStart="true"
+        android:layout_centerVertical="true"
+        android:layout_marginStart="32dp"
+        android:background="@drawable/bg_vertical_hud"
+        android:gravity="center_horizontal"
+        android:orientation="vertical"
+        android:paddingVertical="12dp"
+        android:visibility="gone">
+
+        <TextView
+            android:id="@+id/tvVerticalPercent"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="90%"
+            android:textColor="#FFFFFF"
+            android:textSize="14sp"
+            android:textStyle="bold" />
+
+        <FrameLayout
+            android:id="@+id/verticalTrackBox"
+            android:layout_width="6dp"
+            android:layout_height="0dp"
+            android:layout_marginVertical="10dp"
+            android:layout_weight="1"
+            android:background="@drawable/bg_track_v">
+
+            <View
+                android:id="@+id/verticalFillBar"
+                android:layout_width="match_parent"
+                android:layout_height="60dp"
+                android:layout_gravity="bottom"
+                android:background="@drawable/bg_fill_v" />
+        </FrameLayout>
+
+        <ImageView
+            android:id="@+id/ivVerticalIcon"
+            android:layout_width="22dp"
+            android:layout_height="22dp"
+            android:contentDescription="@null"
+            android:src="@drawable/ic_volume" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/seekHudContainer"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_centerInParent="true"
+        android:gravity="center"
+        android:orientation="vertical"
+        android:visibility="gone">
+
+        <TextView
+            android:id="@+id/tvSeekTarget"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:shadowColor="#CC000000"
+            android:shadowDx="0"
+            android:shadowDy="2"
+            android:shadowRadius="8"
+            android:text="00:29"
+            android:textColor="#FFFFFF"
+            android:textSize="32sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/tvSeekDelta"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:shadowColor="#CC000000"
+            android:shadowDx="0"
+            android:shadowDy="2"
+            android:shadowRadius="6"
+            android:text="[+00:11]"
+            android:textColor="#FFFFFF"
+            android:textSize="20sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/tvGestureHud"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_centerInParent="true"
+        android:background="#CC000000"
+        android:paddingHorizontal="16dp"
+        android:paddingVertical="8dp"
+        android:textColor="#FFFFFF"
+        android:textSize="15sp"
+        android:textStyle="bold"
+        android:visibility="gone" />
+
+    <TextView
+        android:id="@+id/tvFastBadge"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_centerHorizontal="true"
+        android:layout_marginTop="28dp"
+        android:background="#CC000000"
+        android:paddingHorizontal="12dp"
+        android:paddingVertical="4dp"
+        android:text="2X Fast Play"
+        android:textColor="#64B5F6"
+        android:textSize="12sp"
+        android:textStyle="bold"
+        android:visibility="gone" />
+
+    <ImageView
+        android:id="@+id/btnUnlock"
+        android:layout_width="48dp"
+        android:layout_height="48dp"
+        android:layout_alignParentStart="true"
+        android:layout_centerVertical="true"
+        android:layout_marginStart="16dp"
+        android:background="@drawable/bg_pill_circle"
+        android:contentDescription="@string/cd_unlock_screen"
+        android:padding="12dp"
+        android:src="@drawable/ic_unlock"
+        android:visibility="gone" />
+
+    <RelativeLayout
+        android:id="@+id/controlsOverlay"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent">
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="88dp"
+            android:layout_alignParentTop="true"
+            android:background="@drawable/scrim_top" />
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="170dp"
+            android:layout_alignParentBottom="true"
+            android:background="@drawable/scrim_bottom" />
+
+        <LinearLayout
+            android:id="@+id/topArea"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_alignParentTop="true"
+            android:orientation="vertical"
+            android:paddingTop="6dp">
+
+            <TextView
+                android:id="@+id/tvPlayerTitle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:ellipsize="middle"
+                android:gravity="center"
+                android:paddingHorizontal="44dp"
+                android:shadowColor="#CC000000"
+                android:shadowRadius="4"
+                android:singleLine="true"
+                android:textColor="#C8CBD0"
+                android:textSize="12sp" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="44dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingHorizontal="12dp">
+
+                <ImageView
+                    android:id="@+id/btnPlayerBack"
+                    android:layout_width="@dimen/player_top_btn_size"
+                    android:layout_height="@dimen/player_top_btn_size"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="@string/cd_back"
+                    android:padding="@dimen/player_top_icon_pad"
+                    android:src="@drawable/ic_back" />
+
+                <ImageView
+                    android:id="@+id/btnPlaylistQueue"
+                    android:layout_width="@dimen/player_top_btn_size"
+                    android:layout_height="@dimen/player_top_btn_size"
+                    android:layout_marginStart="8dp"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="@string/cd_playlist_queue"
+                    android:padding="@dimen/player_top_icon_pad"
+                    android:src="@drawable/ic_playlist_play" />
+
+                <View
+                    android:layout_width="0dp"
+                    android:layout_height="1dp"
+                    android:layout_weight="1" />
+
+                <ImageView
+                    android:id="@+id/btnScreenshot"
+                    android:layout_width="@dimen/player_top_btn_size"
+                    android:layout_height="@dimen/player_top_btn_size"
+                    android:layout_marginEnd="8dp"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="@string/cd_screenshot"
+                    android:padding="@dimen/player_top_icon_pad"
+                    android:src="@drawable/ic_screenshot" />
+
+                <ImageView
+                    android:id="@+id/btnMute"
+                    android:layout_width="@dimen/player_top_btn_size"
+                    android:layout_height="@dimen/player_top_btn_size"
+                    android:layout_marginEnd="8dp"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="@string/cd_mute"
+                    android:padding="@dimen/player_top_icon_pad"
+                    android:src="@drawable/ic_volume" />
+
+                <ImageView
+                    android:id="@+id/btnRotate"
+                    android:layout_width="@dimen/player_top_btn_size"
+                    android:layout_height="@dimen/player_top_btn_size"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="@string/cd_rotate"
+                    android:padding="@dimen/player_top_icon_pad"
+                    android:src="@drawable/ic_rotate" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/bottomControls"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_alignParentBottom="true"
+            android:orientation="vertical"
+            android:paddingHorizontal="12dp"
+            android:paddingBottom="@dimen/player_bottom_controls_padding_bottom">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical|end"
+                android:orientation="horizontal"
+                android:paddingEnd="4dp">
+
+                <ImageView
+                    android:id="@+id/btnAudioTrack"
+                    android:layout_width="@dimen/player_action_btn_size"
+                    android:layout_height="@dimen/player_action_btn_size"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="@string/cd_audio_track"
+                    android:padding="@dimen/player_action_icon_pad"
+                    android:src="@drawable/ic_audio" />
+
+                <ImageView
+                    android:id="@+id/btnSubtitles"
+                    android:layout_width="@dimen/player_action_btn_size"
+                    android:layout_height="@dimen/player_action_btn_size"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="@string/cd_subtitles"
+                    android:padding="@dimen/player_action_icon_pad"
+                    android:src="@drawable/ic_sub" />
+
+                <ImageView
+                    android:id="@+id/btnBgPlay"
+                    android:layout_width="@dimen/player_action_btn_size"
+                    android:layout_height="@dimen/player_action_btn_size"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="@string/cd_bg_play"
+                    android:padding="@dimen/player_action_icon_pad"
+                    android:src="@drawable/ic_headphone" />
+
+                <ImageView
+                    android:id="@+id/btnPip"
+                    android:layout_width="@dimen/player_action_btn_size"
+                    android:layout_height="@dimen/player_action_btn_size"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="@string/cd_pip"
+                    android:padding="@dimen/player_action_icon_pad"
+                    android:src="@drawable/ic_pip" />
+
+                <ImageView
+                    android:id="@+id/btnSpeed"
+                    android:layout_width="@dimen/player_action_btn_size"
+                    android:layout_height="@dimen/player_action_btn_size"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="@string/cd_speed"
+                    android:padding="@dimen/player_action_icon_pad"
+                    android:src="@drawable/ic_speed" />
+
+                <ImageView
+                    android:id="@+id/btnPlaybackMore"
+                    android:layout_width="@dimen/player_action_btn_size"
+                    android:layout_height="@dimen/player_action_btn_size"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="@string/cd_playback_settings"
+                    android:padding="@dimen/player_action_icon_pad"
+                    android:src="@drawable/ic_play_settings" />
+            </LinearLayout>
+
+            <SeekBar
+                android:id="@+id/seekBar"
+                android:layout_width="match_parent"
+                android:layout_height="34dp"
+                android:maxHeight="3dp"
+                android:minHeight="34dp"
+                android:paddingStart="10dp"
+                android:paddingEnd="10dp"
+                android:progressDrawable="@drawable/seek_progress"
+                android:splitTrack="false"
+                android:thumb="@drawable/seek_thumb"
+                android:thumbOffset="0dp" />
+
+            <RelativeLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="-2dp"
+                android:paddingHorizontal="6dp">
+
+                <TextView
+                    android:id="@+id/tvCurrentTime"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_alignParentStart="true"
+                    android:shadowColor="#CC000000"
+                    android:shadowRadius="4"
+                    android:text="00:00"
+                    android:textColor="#9CA3AF"
+                    android:textSize="12sp" />
+
+                <TextView
+                    android:id="@+id/tvRemainingTime"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_alignParentEnd="true"
+                    android:shadowColor="#CC000000"
+                    android:shadowRadius="4"
+                    android:text="-00:00"
+                    android:textColor="#9CA3AF"
+                    android:textSize="12sp" />
+            </RelativeLayout>
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/centerPlaybackPanel"
+            android:layout_width="wrap_content"
+            android:layout_height="@dimen/player_panel_height"
+            android:layout_alignParentBottom="true"
+            android:layout_centerHorizontal="true"
+            android:layout_marginBottom="@dimen/player_panel_margin_bottom"
+            android:background="@drawable/bg_play_panel"
+            android:gravity="center"
+            android:orientation="horizontal"
+            android:paddingHorizontal="4dp">
+
+            <ImageView
+                android:id="@+id/btnLockScreen"
+                android:layout_width="@dimen/player_panel_btn_width"
+                android:layout_height="match_parent"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/cd_lock_screen"
+                android:padding="14dp"
+                android:src="@drawable/ic_unlock" />
+
+            <View
+                android:layout_width="1dp"
+                android:layout_height="match_parent"
+                android:background="#2EFFFFFF" />
+
+            <ImageView
+                android:id="@+id/btnSeekBack10"
+                android:layout_width="@dimen/player_panel_btn_width"
+                android:layout_height="match_parent"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/cd_seek_back_10"
+                android:padding="13dp"
+                android:src="@drawable/ic_seek_back" />
+
+            <ImageView
+                android:id="@+id/btnPrevVideo"
+                android:layout_width="@dimen/player_panel_btn_width"
+                android:layout_height="match_parent"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/cd_prev_video"
+                android:padding="14dp"
+                android:src="@drawable/ic_prev" />
+
+            <ImageView
+                android:id="@+id/btnPlayPause"
+                android:layout_width="@dimen/player_panel_play_width"
+                android:layout_height="match_parent"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/cd_play_pause"
+                android:padding="12dp"
+                android:src="@drawable/ic_pause" />
+
+            <ImageView
+                android:id="@+id/btnNextVideo"
+                android:layout_width="@dimen/player_panel_btn_width"
+                android:layout_height="match_parent"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/cd_next_video"
+                android:padding="14dp"
+                android:src="@drawable/ic_next" />
+
+            <ImageView
+                android:id="@+id/btnSeekForward10"
+                android:layout_width="@dimen/player_panel_btn_width"
+                android:layout_height="match_parent"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/cd_seek_forward_10"
+                android:padding="13dp"
+                android:src="@drawable/ic_seek_forward" />
+
+            <View
+                android:layout_width="1dp"
+                android:layout_height="match_parent"
+                android:background="#2EFFFFFF" />
+
+            <ImageView
+                android:id="@+id/btnFullscreen"
+                android:layout_width="@dimen/player_panel_btn_width"
+                android:layout_height="match_parent"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/cd_fit_screen"
+                android:padding="14dp"
+                android:src="@drawable/ic_fit_screen" />
+        </LinearLayout>
+    </RelativeLayout>
+</RelativeLayout>

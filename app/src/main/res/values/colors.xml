@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="nexa_bg">#111317</color>
+    <color name="nexa_blue">#3B82F6</color>
+    <color name="nexa_blue_light">#64B5F6</color>
+    <color name="player_panel_bg">#EB1E1F23</color>
+    <color name="player_divider">#2EFFFFFF</color>
+</resources>

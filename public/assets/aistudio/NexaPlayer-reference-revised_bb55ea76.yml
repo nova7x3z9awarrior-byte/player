@@ -1,0 +1,1265 @@
+name: Build Nexa Player 3.0
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Generate Nexa Player Project
+        run: |
+          set -e
+          mkdir -p app/src/main/java/com/nexaplay/video app/src/main/res/drawable app/src/main/res/layout app/src/main/res/values app/src/main/res/mipmap-anydpi-v26
+          v() { printf '<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="%sdp" android:height="%sdp" android:viewportWidth="24" android:viewportHeight="24"><path android:fillColor="%s" android:pathData="%s"/></vector>\n' "$2" "$2" "$3" "$4" > "app/src/main/res/drawable/$1.xml"; }
+          s() { printf '<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="%s"><solid android:color="%s"/>%s</shape>\n' "$2" "$3" "$4" > "app/src/main/res/drawable/$1.xml"; }
+          v ic_back 24 "#FFFFFF" "M20,11H7.83l5.59,-5.59L12,4l-8,8 8,8 1.41,-1.41L7.83,13H20v-2z"
+          v ic_sort 24 "#CCCCCC" "M9,3L5,6.99h3V14h2V6.99h3L9,3zM16,17.01V10h-2v7.01h-3L15,21l4,-3.99h-3z"
+          v ic_search 24 "#FFFFFF" "M15.5,14h-0.79l-0.28,-0.27C15.41,12.59 16,11.11 16,9.5 16,5.91 13.09,3 9.5,3S3,5.91 3,9.5 5.91,16 9.5,16c1.61,0 3.09,-0.59 4.23,-1.57l0.27,0.28v0.79l5,4.99L20.49,19l-4.99,-5zM9.5,14C7.01,14 5,11.99 5,9.5S7.01,5 9.5,5 14,7.01 14,9.5 11.99,14 9.5,14z"
+          v ic_settings 24 "#CCCCCC" "M19.14,12.94c0.04,-0.3 0.06,-0.61 0.06,-0.94c0,-0.32 -0.02,-0.64 -0.07,-0.94l2.03,-1.58c0.18,-0.14 0.23,-0.41 0.12,-0.61l-1.92,-3.32c-0.12,-0.22 -0.37,-0.29 -0.59,-0.22l-2.39,0.96c-0.5,-0.38 -1.03,-0.7 -1.62,-0.94L14.4,2.81c-0.04,-0.24 -0.24,-0.41 -0.48,-0.41h-3.84c-0.24,0 -0.43,0.17 -0.47,0.41L9.25,5.35C8.66,5.59 8.12,5.92 7.63,6.29L5.24,5.33c-0.22,-0.08 -0.47,0 -0.59,0.22L2.74,8.87C2.62,9.08 2.66,9.34 2.86,9.48l2.03,1.58C4.84,11.36 4.8,11.69 4.8,12s0.02,0.64 0.07,0.94l-2.03,1.58c-0.18,0.14 -0.23,0.41 -0.12,0.61l1.92,3.32c0.12,0.22 0.37,0.29 0.59,0.22l2.39,-0.96c0.5,0.38 1.03,0.7 1.62,0.94l0.36,2.54c0.05,0.24 0.24,0.41 0.48,0.41h3.84c0.24,0 0.44,-0.17 0.47,-0.41l0.36,-2.54c0.59,-0.24 1.13,-0.56 1.62,-0.94l2.39,0.96c0.22,0.08 0.47,0 0.59,-0.22l1.92,-3.32c0.12,-0.22 0.07,-0.47 -0.12,-0.61L19.14,12.94zM12,15.6c-1.98,0 -3.6,-1.62 -3.6,-3.6s1.62,-3.6 3.6,-3.6s3.6,1.62 3.6,3.6S13.98,15.6 12,15.6z"
+          v ic_grid 22 "#CCCCCC" "M3,3v8h8V3H3zm6,6H5V5h4v4zm-6,4v8h8v-8H3zm6,6H5v-4h4v4zm4,-16v8h8V3h-8zm6,6h-4V5h4v4zm-6,4v8h8v-8h-8zm6,6h-4v-4h4v4z"
+          v ic_list 22 "#CCCCCC" "M3,13h2v-2H3v2zm0,4h2v-2H3v2zm0,-8h2V7H3v2zm4,4h14v-2H7v2zm0,4h14v-2H7v2zM7,7v2h14V7H7z"
+          v ic_folder 24 "#636870" "M10,4H4c-1.1,0 -1.99,0.9 -1.99,2L2,18c0,1.1 0.9,2 2,2h16c1.1,0 2,-0.9 2,-2V8c0,-1.1 -0.9,-2 -2,-2h-8l-2,-2z"
+          v ic_folder_outline 22 "#CCCCCC" "M20,6h-8l-2,-2H4c-1.1,0 -1.99,0.9 -1.99,2L2,18c0,1.1 0.9,2 2,2h16c1.1,0 2,-0.9 2,-2V8c0,-1.1 -0.9,-2 -2,-2zM20,18H4V8h16v10z"
+          v ic_vault 22 "#CCCCCC" "M18,8h-1V6c0,-2.76 -2.24,-5 -5,-5S7,3.24 7,6v2H6c-1.1,0 -2,0.9 -2,2v10c0,1.1 0.9,2 2,2h12c1.1,0 2,-0.9 2,-2V10c0,-1.1 -0.9,-2 -2,-2zM12,17c-1.1,0 -2,-0.9 -2,-2s0.9,-2 2,-2 2,0.9 2,2 -0.9,2 -2,2zM15.1,8H8.9V6c0,-1.71 1.39,-3.1 3.1,-3.1 1.71,0 3.1,1.39 3.1,3.1v2z"
+          v ic_unlock 24 "#FFFFFF" "M12,17c1.1,0 2,-0.9 2,-2s-0.9,-2 -2,-2 -2,0.9 -2,2 0.9,2 2,2zM18,8h-1V6c0,-2.76 -2.24,-5 -5,-5S7,3.24 7,6h1.9c0,-1.71 1.39,-3.1 3.1,-3.1 1.71,0 3.1,1.39 3.1,3.1v2H6c-1.1,0 -2,0.9 -2,2v10c0,1.1 0.9,2 2,2h12c1.1,0 2,-0.9 2,-2V10c0,-1.1 -0.9,-2 -2,-2z"
+          v ic_more 22 "#AAAAAA" "M12,8c1.1,0 2,-0.9 2,-2s-0.9,-2 -2,-2 -2,0.9 -2,2 0.9,2 2,2zM12,10c-1.1,0 -2,0.9 -2,2s0.9,2 2,2 2,-0.9 2,-2 -0.9,-2 -2,-2zM12,16c-1.1,0 -2,0.9 -2,2s0.9,2 2,2 2,-0.9 2,-2 -0.9,-2 -2,-2z"
+          v ic_seek_back 24 "#FFFFFF" "M12,5v14l-9,-7zM19,5v14l-9,-7z"
+          v ic_seek_forward 24 "#FFFFFF" "M12,5v14l9,-7zM5,5v14l9,-7z"
+          v ic_play 32 "#FFFFFF" "M8,5v14l11,-7z"
+          v ic_pause 32 "#FFFFFF" "M6,19h4V5H6v14zM14,5v14h4V5h-4z"
+          v ic_prev 28 "#FFFFFF" "M6,6h2v12H6zM9.5,12l8.5,6V6z"
+          v ic_next 28 "#FFFFFF" "M6,18l8.5,-6L6,6v12zM16,6v12h2V6h-2z"
+          v ic_audio 22 "#FFFFFF" "M12,3v10.55c-0.59,-0.34 -1.27,-0.55 -2,-0.55 -2.21,0 -4,1.79 -4,4s1.79,4 4,4 4,-1.79 4,-4V7h4V3h-6z"
+          v ic_sub 22 "#FFFFFF" "M20,4H4c-1.1,0 -2,0.9 -2,2v12c0,1.1 0.9,2 2,2h16c1.1,0 2,-0.9 2,-2V6c0,-1.1 -0.9,-2 -2,-2zM4,12h4v2H4v-2zM14,18H4v-2h10v2zM20,18h-4v-2h4v2zM20,14h-10v-2h10v2z"
+          v ic_screenshot 22 "#FFFFFF" "M9,2L7.17,4H4c-1.1,0 -2,0.9 -2,2v12c0,1.1 0.9,2 2,2h16c1.1,0 2,-0.9 2,-2V6c0,-1.1 -0.9,-2 -2,-2h-3.17L15,2H9zm3,15c-2.76,0 -5,-2.24 -5,-5s2.24,-5 5,-5 5,2.24 5,5 -2.24,5 -5,5z"
+          v ic_headphone 22 "#FFFFFF" "M12,1c-4.97,0 -9,4.03 -9,9v7c0,1.66 1.34,3 3,3h3v-8H5v-2c0,-3.87 3.13,-7 7,-7s7,3.13 7,7v2h-4v8h3c1.66,0 3,-1.34 3,-3v-7c0,-4.97 -4.03,-9 -9,-9z"
+          v ic_rotate 22 "#FFFFFF" "M16.48,2.52c3.27,1.55 5.61,4.72 5.97,8.48h1.5C23.44,4.84 18.29,0 12,0l-0.66,0.03 3.81,3.81 1.33,-1.32zM10.23,1.75c-0.59,-0.59 -1.54,-0.59 -2.12,0L1.75,8.11c-0.59,0.59 -0.59,1.54 0,2.12l12.02,12.02c0.59,0.59 1.54,0.59 2.12,0l6.36,-6.36c0.59,-0.59 0.59,-1.54 0,-2.12L10.23,1.75zM14.83,21.19L2.81,9.17l6.36,-6.36 12.02,12.02 -6.36,6.36zM7.52,21.48C4.25,19.94 1.91,16.76 1.55,13H0.05C0.56,19.16 5.71,24 12,24l0.66,-0.03 -3.81,-3.81 -1.33,1.32z"
+          v ic_chevron_right 20 "#FFFFFF" "M10,6L8.59,7.41 13.17,12l-4.58,4.59L10,18l6,-6z"
+          v ic_pip 22 "#FFFFFF" "M19,7h-8v6h8V7zM21,3H3c-1.1,0 -2,0.9 -2,2v14c0,1.1 0.9,2 2,2h18c1.1,0 2,-0.9 2,-2V5c0,-1.1 -0.9,-2 -2,-2zM21,19.01H3V4.98h18v14.03z"
+          v ic_playlist 22 "#FFFFFF" "M14,10H2v2h12v-2zm0,-4H2v2h12V6zm4,8v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zM2,16h8v-2H2v2z"
+          v ic_speed 22 "#FFFFFF" "M20.38,8.57l-1.23,1.85a8,8 0 0,1 -0.22,7.58H5.07A8,8 0 0,1 15.58,6.85l1.85,-1.23A10,10 0 0,0 3.35,19a2,2 0 0,0 1.72,1h13.85a2,2 0 0,0 1.74,-1 10,10 0 0,0 -0.27,-10.44zM10.59,15.41a2,2 0 0,0 2.83,0l5.66,-8.49 -8.49,5.66a2,2 0 0,0 0,2.83z"
+          v ic_play_settings 22 "#FFFFFF" "M12,2C6.48,2 2,6.48 2,12s4.48,10 10,10 10,-4.48 10,-10S17.52,2 12,2zm-2,14.5v-9l6,4.5 -6,4.5z"
+          v ic_mute 22 "#FFFFFF" "M16.5,12c0,-1.77 -1.02,-3.29 -2.5,-4.03v2.21l2.45,2.45c0.03,-0.2 0.05,-0.41 0.05,-0.63zm2.5,0c0,0.94 -0.2,1.82 -0.54,2.64l1.51,1.51C20.63,14.91 21,13.5 21,12c0,-4.28 -2.99,-7.86 -7,-8.77v2.06c2.89,0.86 5,3.54 5,6.71zM4.27,3L3,4.27 7.73,9H3v6h4l5,5v-6.73l4.25,4.25c-0.67,0.52 -1.42,0.93 -2.25,1.18v2.06c1.38,-0.31 2.63,-0.95 3.69,-1.81L19.73,21 21,19.73l-9,-9L4.27,3zM12,4L9.91,6.09 12,8.18V4z"
+          v ic_volume 24 "#FFFFFF" "M3,9v6h4l5,5V4L7,9H3zm13.5,3c0,-1.77 -1.02,-3.29 -2.5,-4.03v8.05c1.48,-0.73 2.5,-2.25 2.5,-4.02zM14,3.23v2.06c2.89,0.86 5,3.54 5,6.71s-2.11,5.85 -5,6.71v2.06c4.01,-0.91 7,-4.49 7,-8.77s-2.99,-7.86 -7,-8.77z"
+          v ic_brightness 24 "#FFFFFF" "M12,7c-2.76,0 -5,2.24 -5,5s2.24,5 5,5 5,-2.24 5,-5 -2.24,-5 -5,-5zM2,13h2c0.55,0 1,-0.45 1,-1s-0.45,-1 -1,-1H2c-0.55,0 -1,0.45 -1,1s0.45,1 1,1zm18,0h2c0.55,0 1,-0.45 1,-1s-0.45,-1 -1,-1h-2c-0.55,0 -1,0.45 -1,1s0.45,1 1,1zM11,2v2c0,0.55 0.45,1 1,1s1,-0.45 1,-1V2c0,-0.55 -0.45,-1 -1,-1s-1,0.45 -1,1zm0,18v2c0,0.55 0.45,1 1,1s1,-0.45 1,-1v-2c0,-0.55 -0.45,-1 -1,-1s-1,0.45 -1,1zM5.99,4.58c-0.39,-0.39 -1.03,-0.39 -1.41,0 -0.39,0.39 -0.39,1.03 0,1.41l1.06,1.06c0.39,0.39 1.03,0.39 1.41,0s0.39,-1.03 0,-1.41L5.99,4.58zm12.37,12.37c-0.39,-0.39 -1.03,-0.39 -1.41,0 -0.39,0.39 -0.39,1.03 0,1.41l1.06,1.06c0.39,0.39 1.03,0.39 1.41,0 0.39,-0.39 0.39,-1.03 0,-1.41l-1.06,-1.06zm1.06,-10.96c0.39,-0.39 0.39,-1.03 0,-1.41 -0.39,-0.39 -1.03,-0.39 -1.41,0l-1.06,1.06c-0.39,0.39 -0.39,1.03 0,1.41s1.03,0.39 1.41,0l1.06,-1.06zM7.05,18.36c0.39,-0.39 0.39,-1.03 0,-1.41 -0.39,-0.39 -1.03,-0.39 -1.41,0l-1.06,1.06c-0.39,0.39 -0.39,1.03 0,1.41s1.03,0.39 1.41,0l1.06,-1.06z"
+          v ic_info 22 "#CCCCCC" "M11,7h2v2h-2V7zm0,4h2v6h-2v-6zm1,-9C6.48,2 2,6.48 2,12s4.48,10 10,10 10,-4.48 10,-10S17.52,2 12,2zm0,18c-4.41,0 -8,-3.59 -8,-8s3.59,-8 8,-8 8,3.59 8,8 -3.59,8 -8,8z"
+          v ic_add 24 "#FFFFFF" "M19,13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"
+          v ic_history 20 "#26C6DA" "M13,3c-4.97,0 -9,4.03 -9,9H1l3.89,3.89 0.07,0.14L9,12H6c0,-3.87 3.13,-7 7,-7s7,3.13 7,7 -3.13,7 -7,7c-1.93,0 -3.68,-0.79 -4.94,-2.06l-1.42,1.42C8.27,19.99 10.51,21 13,21c4.97,0 9,-4.03 9,-9s-4.03,-9 -9,-9zm-1,5v5l4.28,2.54 0.72,-1.21 -3.5,-2.08V8H12z"
+          v ic_fav 20 "#3B82F6" "M12,17.27L18.18,21l-1.64,-7.03L22,9.24l-7.19,-0.61L12,2 9.19,8.63 2,9.24l5.46,4.73L5.82,21z"
+          v ic_rename 22 "#CCCCCC" "M3,17.25V21h3.75L17.81,9.94l-3.75,-3.75L3,17.25zM20.71,7.04c0.39,-0.39 0.39,-1.02 0,-1.41l-2.34,-2.34c-0.39,-0.39 -1.02,-0.39 -1.41,0l-1.83,1.83 3.75,3.75 1.83,-1.83z"
+          v ic_hide 22 "#CCCCCC" "M12,7c2.76,0 5,2.24 5,5 0,0.65 -0.13,1.26 -0.36,1.83l2.92,2.92c1.51,-1.26 2.7,-2.89 3.43,-4.75 -1.73,-4.39 -6,-7.5 -11,-7.5 -1.4,0 -2.74,0.25 -3.98,0.7l2.16,2.16C10.74,7.13 11.35,7 12,7zM2,4.27l2.28,2.28 0.46,0.46C3.08,8.3 1.78,10.02 1,12c1.73,4.39 6,7.5 11,7.5 1.55,0 3.03,-0.3 4.38,-0.84l0.42,0.42L19.73,22 21,20.73 3.27,3 2,4.27zM7.53,9.8l1.55,1.55c-0.05,0.21 -0.08,0.43 -0.08,0.65 0,1.66 1.34,3 3,3 0.22,0 0.44,-0.03 0.65,-0.08l1.55,1.55c-0.67,0.33 -1.41,0.53 -2.2,0.53 -2.76,0 -5,-2.24 -5,-5 0,-0.79 0.2,-1.53 0.53,-2.2z"
+          v ic_share 22 "#CCCCCC" "M18,16.08c-0.76,0 -1.44,0.3 -1.96,0.77L8.91,12.7c0.05,-0.23 0.09,-0.46 0.09,-0.7s-0.04,-0.47 -0.09,-0.7l7.05,-4.11c0.54,0.5 1.25,0.81 2.04,0.81 1.66,0 3,-1.34 3,-3s-1.34,-3 -3,-3 -3,1.34 -3,3c0,0.24 0.04,0.47 0.09,0.7L8.04,9.81C7.5,9.31 6.79,9 6,9c-1.66,0 -3,1.34 -3,3s1.34,3 3,3c0.79,0 1.5,-0.31 2.04,-0.81l7.12,4.16c-0.05,0.21 -0.08,0.43 -0.08,0.65 0,1.61 1.31,2.92 2.92,2.92s2.92,-1.31 2.92,-2.92 -1.31,-2.92 -2.92,-2.92z"
+          v ic_delete 22 "#CCCCCC" "M6,19c0,1.1 0.9,2 2,2h8c1.1,0 2,-0.9 2,-2V7H6v12zM19,4h-3.5l-1,-1h-5l-1,1H5v2h14V4z"
+
+          s bg_pill_circle oval "#99000000" ""
+          s bg_chip_pill rectangle "#1E2128" '<corners android:radius="18dp"/>'
+          s bg_nav_pill rectangle "#1E2C47" '<corners android:radius="16dp"/>'
+          s bg_vertical_hud rectangle "#B3101216" '<corners android:radius="28dp"/>'
+          s bg_track_v rectangle "#44FFFFFF" '<corners android:radius="3dp"/>'
+          s bg_fill_v rectangle "#3B82F6" '<corners android:radius="3dp"/>'
+          s bg_badge_new rectangle "#FF3B30" '<corners android:radius="3dp"/>'
+          s bg_badge_srt rectangle "#2E9E47" '<corners android:radius="3dp"/>'
+          s bg_badge_4k rectangle "#2979FF" '<corners android:radius="3dp"/>'
+          s bg_pin_box rectangle "#1C1C1E" '<corners android:radius="8dp"/><stroke android:width="1dp" android:color="#48484A"/>'
+          s bg_sheet_dark rectangle "#1D1F24" '<corners android:topLeftRadius="18dp" android:topRightRadius="18dp"/>'
+          s bg_dialog_rounded rectangle "#EB141518" '<corners android:radius="14dp"/>'
+          s bg_dialog_border rectangle "#00000000" '<corners android:radius="8dp"/><stroke android:width="1dp" android:color="#66FFFFFF"/>'
+          s bg_btn_blue rectangle "#3B82F6" '<corners android:radius="24dp"/>'
+          s bg_card_dark rectangle "#181A20" '<corners android:radius="12dp"/>'
+          s bg_play_panel rectangle "#191919" '<corners android:radius="28dp"/>'
+
+          printf 'pluginManagement{repositories{google();mavenCentral();gradlePluginPortal()}}\ndependencyResolutionManagement{repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS);repositories{google();mavenCentral()}}\nrootProject.name="NexaPlayer"\ninclude ":app"\n' > settings.gradle
+          printf 'plugins { id "com.android.application" version "8.5.0" apply false }\n' > build.gradle
+          printf 'org.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8\nandroid.useAndroidX=true\nandroid.nonTransitiveRClass=true\norg.gradle.caching=true\norg.gradle.parallel=true\n' > gradle.properties
+          printf -- '-keep class org.videolan.libvlc.** { *; }\n-keep class org.videolan.medialibrary.** { *; }\n-keepclasseswithmembernames class * { native <methods>; }\n-dontwarn org.videolan.**\n' > app/proguard-rules.pro
+
+          cat << 'EOF' > app/build.gradle
+          plugins { id 'com.android.application' }
+          android {
+              namespace 'com.nexaplay.video'
+              compileSdk 34
+              defaultConfig { applicationId "com.nexaplay.video"; minSdk 24; targetSdk 34; versionCode 7; versionName "3.0"; ndk { abiFilters 'arm64-v8a', 'armeabi-v7a' } }
+              buildTypes { release { minifyEnabled true; shrinkResources true; proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro' } }
+              compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+          }
+          dependencies {
+              implementation 'androidx.appcompat:appcompat:1.7.0'
+              implementation 'com.google.android.material:material:1.12.0'
+              implementation 'androidx.recyclerview:recyclerview:1.3.2'
+              implementation 'androidx.biometric:biometric:1.1.0'
+              implementation 'org.videolan.android:libvlc-all:3.5.1'
+          }
+          EOF
+
+          cat << 'EOF' > app/src/main/AndroidManifest.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+              <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" /><uses-permission android:name="android.permission.READ_MEDIA_VISUAL_USER_SELECTED" />
+              <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" /><uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="29" />
+              <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE" /><uses-permission android:name="android.permission.INTERNET" /><uses-permission android:name="android.permission.USE_BIOMETRIC" />
+              <application android:name=".NexaApp" android:allowBackup="false" android:icon="@mipmap/ic_launcher" android:label="Nexa Player" android:requestLegacyExternalStorage="true" android:roundIcon="@mipmap/ic_launcher_round" android:supportsRtl="true" android:theme="@style/AppTheme" android:usesCleartextTraffic="true">
+                  <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTask"><intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter></activity>
+                  <activity android:name=".PlayerActivity" android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|keyboardHidden" android:exported="false" android:launchMode="singleTask" android:supportsPictureInPicture="true" android:theme="@style/PlayerTheme" />
+                  <activity android:name=".SettingsActivity" android:exported="false" /><activity android:name=".VaultActivity" android:exported="false" />
+              </application>
+          </manifest>
+          EOF
+
+          cat << 'EOF' > app/src/main/res/values/styles.xml
+          <resources>
+              <style name="AppTheme" parent="Theme.MaterialComponents.DayNight.NoActionBar"><item name="colorPrimary">#3B82F6</item><item name="colorPrimaryDark">#111317</item><item name="colorAccent">#64B5F6</item><item name="android:windowBackground">#111317</item><item name="android:statusBarColor">#111317</item><item name="android:navigationBarColor">#16181D</item></style>
+              <style name="PlayerTheme" parent="Theme.MaterialComponents.NoActionBar"><item name="colorPrimary">#3B82F6</item><item name="colorAccent">#64B5F6</item><item name="android:windowBackground">#000000</item><item name="android:windowFullscreen">true</item><item name="android:navigationBarColor">#88000000</item></style>
+          </resources>
+          EOF
+
+          cat << 'EOF' > app/src/main/res/drawable/ic_launcher_bg.xml
+          <vector xmlns:android="http://schemas.android.com/apk/res/android" xmlns:aapt="http://schemas.android.com/aapt" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108"><path android:pathData="M0,0 L108,0 L108,108 L0,108 Z"><aapt:attr name="android:fillColor"><gradient android:startX="0" android:startY="0" android:endX="108" android:endY="108" android:type="linear"><item android:offset="0.0" android:color="#00B8FF" /><item android:offset="0.55" android:color="#1866FF" /><item android:offset="1.0" android:color="#1044DF" /></gradient></aapt:attr></path></vector>
+          EOF
+          cat << 'EOF' > app/src/main/res/drawable/ic_launcher_fg.xml
+          <vector xmlns:android="http://schemas.android.com/apk/res/android" xmlns:aapt="http://schemas.android.com/aapt" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+              <path android:pathData="M37,33 C37,30.2 40.1,28.5 42.5,29.9 L74.5,48.9 C76.9,50.3 76.9,53.7 74.5,55.1 L42.5,74.1 C40.1,75.5 37,73.8 37,71 Z"><aapt:attr name="android:fillColor"><gradient android:startX="37" android:startY="30" android:endX="74" android:endY="74" android:type="linear"><item android:offset="0.0" android:color="#FFFFFF" /><item android:offset="1.0" android:color="#D6EAFF" /></gradient></aapt:attr></path>
+              <path android:pathData="M39,72.5 C46,56 59,48 73.5,52.5 C64,57 52,64 41.5,73.5 Z" android:fillColor="#4D1464FF" />
+              <path android:pathData="M39.5,73 C49,62 62,56 74,54.5 L42.5,74.1 Z" android:fillColor="#CCFFFFFF" />
+          </vector>
+          EOF
+          cat << 'EOF' > app/src/main/res/drawable/ic_logo.xml
+          <vector xmlns:android="http://schemas.android.com/apk/res/android" xmlns:aapt="http://schemas.android.com/aapt" android:width="48dp" android:height="48dp" android:viewportWidth="108" android:viewportHeight="108">
+              <path android:pathData="M22,6 L86,6 A16,16 0 0,1 102,22 L102,86 A16,16 0 0,1 86,102 L22,102 A16,16 0 0,1 6,86 L6,22 A16,16 0 0,1 22,6 Z"><aapt:attr name="android:fillColor"><gradient android:startX="6" android:startY="6" android:endX="102" android:endY="102" android:type="linear"><item android:offset="0.0" android:color="#00B8FF" /><item android:offset="0.55" android:color="#1866FF" /><item android:offset="1.0" android:color="#1044DF" /></gradient></aapt:attr></path>
+              <path android:pathData="M37,31 C37,28.2 40.1,26.5 42.5,27.9 L76.5,48.5 C78.9,49.9 78.9,53.3 76.5,54.7 L42.5,75.3 C40.1,76.7 37,75 37,72.2 Z" android:fillColor="#FFFFFF" />
+              <path android:pathData="M39,73.5 C46,56 60,48 75,52.5 C65,57.5 52,64.5 41.5,74.5 Z" android:fillColor="#551464FF" />
+          </vector>
+          EOF
+          printf '<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android"><background android:drawable="@drawable/ic_launcher_bg"/><foreground android:drawable="@drawable/ic_launcher_fg"/></adaptive-icon>\n' > app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml
+          cp app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml
+          printf '<layer-list xmlns:android="http://schemas.android.com/apk/res/android"><item android:id="@android:id/background" android:gravity="center_vertical"><shape><size android:height="2.5dp"/><solid android:color="#66FFFFFF"/><corners android:radius="2dp"/></shape></item><item android:id="@android:id/progress" android:gravity="center_vertical"><clip><shape><size android:height="2.5dp"/><solid android:color="#FFFFFF"/><corners android:radius="2dp"/></shape></clip></item></layer-list>\n' > app/src/main/res/drawable/seek_progress.xml
+          printf '<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="oval"><size android:width="15dp" android:height="15dp"/><solid android:color="#FFFFFF"/></shape>\n' > app/src/main/res/drawable/seek_thumb.xml
+
+          cat << 'EOF' > app/src/main/res/layout/activity_main.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto" android:layout_width="match_parent" android:layout_height="match_parent" android:background="#111317">
+              <LinearLayout android:id="@+id/topBar" android:layout_width="match_parent" android:layout_height="48dp" android:gravity="center_vertical" android:orientation="horizontal" android:paddingHorizontal="12dp">
+                  <ImageView android:id="@+id/btnBackMain" android:layout_width="32dp" android:layout_height="32dp" android:padding="5dp" android:src="@drawable/ic_back" android:visibility="gone" />
+                  <ImageView android:id="@+id/ivBrandLogo" android:layout_width="24dp" android:layout_height="24dp" android:src="@drawable/ic_logo" />
+                  <TextView android:id="@+id/tvTopTitle" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginStart="8dp" android:layout_weight="1" android:ellipsize="end" android:maxLines="1" android:text="Player" android:textColor="#3B82F6" android:textSize="22sp" android:textStyle="bold" />
+                  <ImageView android:id="@+id/btnSearch" android:layout_width="34dp" android:layout_height="34dp" android:padding="6dp" android:src="@drawable/ic_search" />
+                  <ImageView android:id="@+id/btnTopMore" android:layout_width="34dp" android:layout_height="34dp" android:padding="6dp" android:src="@drawable/ic_more" />
+              </LinearLayout>
+              <HorizontalScrollView android:id="@+id/chipBar" android:layout_width="match_parent" android:layout_height="42dp" android:layout_below="@id/topBar" android:scrollbars="none">
+                  <LinearLayout android:layout_width="wrap_content" android:layout_height="match_parent" android:gravity="center_vertical" android:orientation="horizontal" android:paddingHorizontal="12dp">
+                      <LinearLayout android:id="@+id/chipRecent" android:layout_width="wrap_content" android:layout_height="32dp" android:layout_marginEnd="8dp" android:background="@drawable/bg_chip_pill" android:gravity="center_vertical" android:orientation="horizontal" android:paddingHorizontal="12dp"><ImageView android:layout_width="16dp" android:layout_height="16dp" android:src="@drawable/ic_history" /><TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="6dp" android:text="Recently Played" android:textColor="#E5E7EB" android:textSize="12sp" /></LinearLayout>
+                      <LinearLayout android:id="@+id/chipPrivate" android:layout_width="wrap_content" android:layout_height="32dp" android:layout_marginEnd="8dp" android:background="@drawable/bg_chip_pill" android:gravity="center_vertical" android:orientation="horizontal" android:paddingHorizontal="12dp"><ImageView android:layout_width="15dp" android:layout_height="15dp" android:src="@drawable/ic_vault" /><TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="6dp" android:text="Private Folder" android:textColor="#E5E7EB" android:textSize="12sp" /></LinearLayout>
+                      <LinearLayout android:id="@+id/chipFavs" android:layout_width="wrap_content" android:layout_height="32dp" android:layout_marginEnd="8dp" android:background="@drawable/bg_chip_pill" android:gravity="center_vertical" android:orientation="horizontal" android:paddingHorizontal="12dp"><ImageView android:layout_width="15dp" android:layout_height="15dp" android:src="@drawable/ic_fav" /><TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="6dp" android:text="Favorites" android:textColor="#E5E7EB" android:textSize="12sp" /></LinearLayout>
+                      <LinearLayout android:id="@+id/chipPlaylist" android:layout_width="wrap_content" android:layout_height="32dp" android:background="@drawable/bg_chip_pill" android:gravity="center_vertical" android:orientation="horizontal" android:paddingHorizontal="12dp"><ImageView android:layout_width="15dp" android:layout_height="15dp" android:src="@drawable/ic_playlist" /><TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="6dp" android:text="Playlists" android:textColor="#E5E7EB" android:textSize="12sp" /></LinearLayout>
+                  </LinearLayout>
+              </HorizontalScrollView>
+              <LinearLayout android:id="@+id/subFilterBar" android:layout_width="match_parent" android:layout_height="36dp" android:layout_below="@id/chipBar" android:gravity="center_vertical" android:orientation="horizontal" android:paddingHorizontal="14dp">
+                  <TextView android:id="@+id/tvAllFoldersDrop" android:layout_width="wrap_content" android:layout_height="match_parent" android:gravity="center_vertical" android:text="All folders  ▾" android:textColor="#D1D5DB" android:textSize="13sp" android:textStyle="bold" />
+                  <View android:layout_width="0dp" android:layout_height="1dp" android:layout_weight="1" />
+                  <ImageView android:id="@+id/btnViewToggle" android:layout_width="32dp" android:layout_height="32dp" android:padding="5dp" android:src="@drawable/ic_list" />
+                  <ImageView android:id="@+id/btnSort" android:layout_width="32dp" android:layout_height="32dp" android:layout_marginStart="6dp" android:padding="5dp" android:src="@drawable/ic_sort" />
+              </LinearLayout>
+              <androidx.appcompat.widget.SearchView android:id="@+id/searchView" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_below="@id/subFilterBar" android:background="#181A20" android:visibility="gone" app:iconifiedByDefault="false" app:queryHint="Search..." />
+              <LinearLayout android:id="@+id/multiSelectBar" android:layout_width="match_parent" android:layout_height="40dp" android:layout_below="@id/searchView" android:background="#1C2B45" android:gravity="center_vertical" android:orientation="horizontal" android:paddingHorizontal="12dp" android:visibility="gone">
+                  <TextView android:id="@+id/tvSelectedCount" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:textColor="#FFFFFF" android:textSize="13sp" android:textStyle="bold" />
+                  <TextView android:id="@+id/btnBatchFav" android:layout_width="wrap_content" android:layout_height="wrap_content" android:paddingHorizontal="10dp" android:text="Fav" android:textColor="#64B5F6" android:textSize="13sp" android:textStyle="bold" />
+                  <TextView android:id="@+id/btnBatchVault" android:layout_width="wrap_content" android:layout_height="wrap_content" android:paddingHorizontal="10dp" android:text="Vault" android:textColor="#64B5F6" android:textSize="13sp" android:textStyle="bold" />
+                  <TextView android:id="@+id/btnBatchDelete" android:layout_width="wrap_content" android:layout_height="wrap_content" android:paddingHorizontal="10dp" android:text="Delete" android:textColor="#FF5252" android:textSize="13sp" android:textStyle="bold" />
+                  <TextView android:id="@+id/btnBatchCancel" android:layout_width="wrap_content" android:layout_height="wrap_content" android:paddingHorizontal="8dp" android:text="X" android:textColor="#FFFFFF" />
+              </LinearLayout>
+              <TextView android:id="@+id/tvEmpty" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_centerInParent="true" android:gravity="center" android:padding="20dp" android:text="No videos found" android:textColor="#888888" android:textSize="13sp" android:visibility="gone" />
+              <androidx.recyclerview.widget.RecyclerView android:id="@+id/recyclerView" android:layout_width="match_parent" android:layout_height="match_parent" android:layout_above="@id/bottomBar" android:layout_below="@id/multiSelectBar" android:clipToPadding="false" android:paddingBottom="72dp" />
+              <LinearLayout android:id="@+id/settingsTabPanel" android:layout_width="match_parent" android:layout_height="match_parent" android:layout_above="@id/bottomBar" android:layout_below="@id/topBar" android:background="#111317" android:orientation="vertical" android:padding="14dp" android:visibility="gone">
+                  <LinearLayout android:id="@+id/btnTabVault" android:layout_width="match_parent" android:layout_height="60dp" android:background="@drawable/bg_card_dark" android:gravity="center_vertical" android:orientation="horizontal" android:paddingHorizontal="14dp"><ImageView android:layout_width="22dp" android:layout_height="22dp" android:src="@drawable/ic_vault" /><LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginStart="14dp" android:layout_weight="1" android:orientation="vertical"><TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Private Folder" android:textColor="#FFFFFF" android:textSize="15sp" android:textStyle="bold" /><TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="PIN &amp; AES-256 encrypted videos" android:textColor="#8E959E" android:textSize="12sp" /></LinearLayout><ImageView android:layout_width="18dp" android:layout_height="18dp" android:src="@drawable/ic_chevron_right" /></LinearLayout>
+                  <LinearLayout android:id="@+id/btnTabSettings" android:layout_width="match_parent" android:layout_height="60dp" android:layout_marginTop="10dp" android:background="@drawable/bg_card_dark" android:gravity="center_vertical" android:orientation="horizontal" android:paddingHorizontal="14dp"><ImageView android:layout_width="22dp" android:layout_height="22dp" android:src="@drawable/ic_settings" /><LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginStart="14dp" android:layout_weight="1" android:orientation="vertical"><TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Settings" android:textColor="#FFFFFF" android:textSize="15sp" android:textStyle="bold" /><TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Player, gestures, decoder, subtitles &amp; library" android:textColor="#8E959E" android:textSize="12sp" /></LinearLayout><ImageView android:layout_width="18dp" android:layout_height="18dp" android:src="@drawable/ic_chevron_right" /></LinearLayout>
+                  <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="18dp" android:text="Nexa Player v3.0" android:textColor="#6B7280" android:textSize="12sp" />
+              </LinearLayout>
+              <LinearLayout android:id="@+id/fabResumePill" android:layout_width="wrap_content" android:layout_height="44dp" android:layout_above="@id/bottomBar" android:layout_alignParentEnd="true" android:layout_margin="14dp" android:background="@drawable/bg_btn_blue" android:elevation="6dp" android:gravity="center_vertical" android:orientation="horizontal" android:paddingStart="12dp" android:paddingEnd="14dp"><ImageView android:layout_width="20dp" android:layout_height="20dp" android:src="@drawable/ic_play" /><TextView android:id="@+id/tvResumeTitle" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="6dp" android:ellipsize="end" android:maxLines="1" android:maxWidth="150dp" android:text="Resume" android:textColor="#FFFFFF" android:textSize="12.5sp" android:textStyle="bold" /></LinearLayout>
+              <LinearLayout android:id="@+id/bottomBar" android:layout_width="match_parent" android:layout_height="54dp" android:layout_alignParentBottom="true" android:background="#16181D" android:orientation="horizontal">
+                  <LinearLayout android:id="@+id/navVideoTab" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="center" android:orientation="vertical"><ImageView android:id="@+id/ivNavVideo" android:layout_width="46dp" android:layout_height="26dp" android:background="@drawable/bg_nav_pill" android:padding="4dp" android:src="@drawable/ic_play" /><TextView android:id="@+id/tvNavVideo" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:text="Video" android:textColor="#FFFFFF" android:textSize="11sp" android:textStyle="bold" /></LinearLayout>
+                  <LinearLayout android:id="@+id/navSettingsTab" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="center" android:orientation="vertical"><ImageView android:id="@+id/ivNavSettings" android:layout_width="46dp" android:layout_height="26dp" android:padding="4dp" android:src="@drawable/ic_settings" /><TextView android:id="@+id/tvNavSettings" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:text="Settings" android:textColor="#9CA3AF" android:textSize="11sp" /></LinearLayout>
+              </LinearLayout>
+          </RelativeLayout>
+          EOF
+
+          cat << 'EOF' > app/src/main/res/layout/item_folder.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="56dp" android:background="?attr/selectableItemBackground" android:gravity="center_vertical" android:orientation="horizontal" android:paddingStart="14dp" android:paddingEnd="6dp">
+              <ImageView android:layout_width="38dp" android:layout_height="30dp" android:src="@drawable/ic_folder" />
+              <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginStart="12dp" android:layout_weight="1" android:orientation="vertical"><TextView android:id="@+id/tvFolderName" android:layout_width="match_parent" android:layout_height="wrap_content" android:ellipsize="end" android:maxLines="1" android:textColor="#E5E7EB" android:textSize="14.5sp" /><TextView android:id="@+id/tvVideoCount" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="1dp" android:textColor="#8E959E" android:textSize="11.5sp" /></LinearLayout>
+              <ImageView android:id="@+id/btnMoreFolder" android:layout_width="32dp" android:layout_height="34dp" android:padding="6dp" android:src="@drawable/ic_more" />
+          </LinearLayout>
+          EOF
+
+          cat << 'EOF' > app/src/main/res/layout/item_video.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/videoRowRoot" android:layout_width="match_parent" android:layout_height="wrap_content" android:background="?attr/selectableItemBackground" android:gravity="center_vertical" android:orientation="horizontal" android:paddingStart="12dp" android:paddingEnd="6dp" android:paddingVertical="7dp">
+              <RelativeLayout android:layout_width="110dp" android:layout_height="62dp" android:background="#1C1E24">
+                  <ImageView android:id="@+id/ivThumb" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="centerCrop" />
+                  <TextView android:id="@+id/tvBadgeNew" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_margin="4dp" android:background="@drawable/bg_badge_new" android:paddingHorizontal="4dp" android:paddingVertical="1dp" android:text="NEW" android:textColor="#FFFFFF" android:textSize="8.5sp" android:textStyle="bold" />
+                  <FrameLayout android:id="@+id/thumbProgressTrack" android:layout_width="match_parent" android:layout_height="3dp" android:layout_alignParentBottom="true" android:background="#55000000" android:visibility="gone"><View android:id="@+id/thumbProgressFill" android:layout_width="0dp" android:layout_height="match_parent" android:background="#3B82F6" /></FrameLayout>
+              </RelativeLayout>
+              <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginStart="12dp" android:layout_weight="1" android:orientation="vertical">
+                  <TextView android:id="@+id/tvVideoTitle" android:layout_width="match_parent" android:layout_height="wrap_content" android:ellipsize="end" android:maxLines="2" android:textColor="#E5E7EB" android:textSize="13.5sp" />
+                  <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:gravity="center_vertical" android:orientation="horizontal">
+                      <TextView android:id="@+id/tvVideoMeta" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="00:00" android:textColor="#9CA3AF" android:textSize="11.5sp" />
+                      <TextView android:id="@+id/tvBadgeSrt" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="6dp" android:background="@drawable/bg_badge_srt" android:paddingHorizontal="4dp" android:text="SRT" android:textColor="#FFFFFF" android:textSize="8.5sp" android:textStyle="bold" android:visibility="gone" />
+                      <TextView android:id="@+id/tvBadge4k" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="4dp" android:background="@drawable/bg_badge_4k" android:paddingHorizontal="4dp" android:text="4K" android:textColor="#FFFFFF" android:textSize="8.5sp" android:textStyle="bold" android:visibility="gone" />
+                  </LinearLayout>
+              </LinearLayout>
+              <ImageView android:id="@+id/btnMoreVideo" android:layout_width="32dp" android:layout_height="34dp" android:padding="6dp" android:src="@drawable/ic_more" />
+          </LinearLayout>
+          EOF
+
+          cat << 'EOF' > app/src/main/res/layout/activity_player.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent" android:background="#000000" android:keepScreenOn="true">
+              <org.videolan.libvlc.util.VLCVideoLayout android:id="@+id/vlcVideoLayout" android:layout_width="match_parent" android:layout_height="match_parent" android:fitsSystemWindows="false" />
+              <View android:id="@+id/nightOverlay" android:layout_width="match_parent" android:layout_height="match_parent" android:background="#66190700" android:visibility="gone" />
+              <View android:id="@+id/touchOverlay" android:layout_width="match_parent" android:layout_height="match_parent" />
+              <LinearLayout android:id="@+id/verticalHudPill" android:layout_width="54dp" android:layout_height="205dp" android:layout_alignParentStart="true" android:layout_centerVertical="true" android:layout_marginStart="32dp" android:background="@drawable/bg_vertical_hud" android:gravity="center_horizontal" android:orientation="vertical" android:paddingVertical="12dp" android:visibility="gone">
+                  <TextView android:id="@+id/tvVerticalPercent" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="90%" android:textColor="#FFFFFF" android:textSize="14sp" android:textStyle="bold" />
+                  <FrameLayout android:id="@+id/verticalTrackBox" android:layout_width="6dp" android:layout_height="0dp" android:layout_marginVertical="10dp" android:layout_weight="1" android:background="@drawable/bg_track_v"><View android:id="@+id/verticalFillBar" android:layout_width="match_parent" android:layout_height="60dp" android:layout_gravity="bottom" android:background="@drawable/bg_fill_v" /></FrameLayout>
+                  <ImageView android:id="@+id/ivVerticalIcon" android:layout_width="22dp" android:layout_height="22dp" android:src="@drawable/ic_volume" />
+              </LinearLayout>
+              <LinearLayout android:id="@+id/seekHudContainer" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_centerInParent="true" android:gravity="center" android:orientation="vertical" android:visibility="gone">
+                  <TextView android:id="@+id/tvSeekTarget" android:layout_width="wrap_content" android:layout_height="wrap_content" android:shadowColor="#CC000000" android:shadowDx="0" android:shadowDy="2" android:shadowRadius="8" android:text="00:29" android:textColor="#FFFFFF" android:textSize="32sp" android:textStyle="bold" />
+                  <TextView android:id="@+id/tvSeekDelta" android:layout_width="wrap_content" android:layout_height="wrap_content" android:shadowColor="#CC000000" android:shadowDx="0" android:shadowDy="2" android:shadowRadius="6" android:text="[+00:11]" android:textColor="#FFFFFF" android:textSize="20sp" android:textStyle="bold" />
+              </LinearLayout>
+              <TextView android:id="@+id/tvGestureHud" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_centerInParent="true" android:background="#CC000000" android:paddingHorizontal="16dp" android:paddingVertical="8dp" android:textColor="#FFFFFF" android:textSize="15sp" android:textStyle="bold" android:visibility="gone" />
+              <TextView android:id="@+id/tvFastBadge" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_centerHorizontal="true" android:layout_marginTop="28dp" android:background="#CC000000" android:paddingHorizontal="12dp" android:paddingVertical="4dp" android:text="2X Fast Play" android:textColor="#64B5F6" android:textSize="12sp" android:textStyle="bold" android:visibility="gone" />
+              <ImageView android:id="@+id/btnUnlock" android:layout_width="40dp" android:layout_height="40dp" android:layout_alignParentStart="true" android:layout_centerVertical="true" android:layout_marginStart="16dp" android:background="@drawable/bg_pill_circle" android:padding="9dp" android:src="@drawable/ic_vault" android:visibility="gone" />
+              <RelativeLayout android:id="@+id/controlsOverlay" android:layout_width="match_parent" android:layout_height="match_parent">
+                  <LinearLayout android:id="@+id/topArea" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:paddingTop="4dp">
+                      <TextView android:id="@+id/tvPlayerTitle" android:layout_width="match_parent" android:layout_height="wrap_content" android:ellipsize="middle" android:gravity="center" android:paddingHorizontal="44dp" android:shadowColor="#CC000000" android:shadowRadius="4" android:singleLine="true" android:textColor="#D1D5DB" android:textSize="11.5sp" />
+                      <LinearLayout android:layout_width="match_parent" android:layout_height="42dp" android:gravity="center_vertical" android:orientation="horizontal" android:paddingHorizontal="12dp">
+                          <ImageView android:id="@+id/btnPlayerBack" android:layout_width="34dp" android:layout_height="34dp" android:padding="6dp" android:src="@drawable/ic_back" />
+                          <ImageView android:id="@+id/btnPlaylistQueue" android:layout_width="34dp" android:layout_height="34dp" android:layout_marginStart="6dp" android:padding="6dp" android:src="@drawable/ic_playlist" />
+                          <View android:layout_width="0dp" android:layout_height="1dp" android:layout_weight="1" />
+                          <ImageView android:id="@+id/btnScreenshot" android:layout_width="34dp" android:layout_height="34dp" android:layout_marginEnd="8dp" android:padding="6dp" android:src="@drawable/ic_screenshot" />
+                          <ImageView android:id="@+id/btnMute" android:layout_width="34dp" android:layout_height="34dp" android:layout_marginEnd="8dp" android:padding="6dp" android:src="@drawable/ic_volume" />
+                          <ImageView android:id="@+id/btnRotate" android:layout_width="34dp" android:layout_height="34dp" android:padding="6dp" android:src="@drawable/ic_rotate" />
+                      </LinearLayout>
+                  </LinearLayout>
+                  <LinearLayout android:id="@+id/centerPlaybackPanel" android:layout_width="wrap_content" android:layout_height="62dp" android:layout_alignParentBottom="true" android:layout_marginBottom="16dp" android:background="@drawable/bg_play_panel" android:gravity="center" android:orientation="horizontal" android:paddingHorizontal="12dp">
+                      <ImageView android:id="@+id/btnLockScreen" android:layout_width="46dp" android:layout_height="58dp" android:padding="12dp" android:src="@drawable/ic_unlock" />
+                      <ImageView android:id="@+id/btnSeekBack10" android:layout_width="46dp" android:layout_height="58dp" android:padding="12dp" android:src="@drawable/ic_seek_back" />
+                      <ImageView android:id="@+id/btnPrevVideo" android:layout_width="46dp" android:layout_height="58dp" android:padding="12dp" android:src="@drawable/ic_prev" />
+                      <ImageView android:id="@+id/btnPlayPause" android:layout_width="56dp" android:layout_height="58dp" android:padding="12dp" android:src="@drawable/ic_pause" />
+                      <ImageView android:id="@+id/btnNextVideo" android:layout_width="46dp" android:layout_height="58dp" android:padding="12dp" android:src="@drawable/ic_next" />
+                      <ImageView android:id="@+id/btnSeekForward10" android:layout_width="46dp" android:layout_height="58dp" android:padding="12dp" android:src="@drawable/ic_seek_forward" />
+                      <ImageView android:id="@+id/btnFullscreen" android:layout_width="46dp" android:layout_height="58dp" android:padding="12dp" android:src="@drawable/ic_rotate" />
+                  </LinearLayout>
+                  <LinearLayout android:id="@+id/bottomControls" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_alignParentBottom="true" android:orientation="vertical" android:paddingHorizontal="14dp" android:paddingBottom="92dp">
+                      <LinearLayout android:layout_width="match_parent" android:layout_height="38dp" android:gravity="center_vertical" android:orientation="horizontal">
+                          <View android:layout_width="0dp" android:layout_height="1dp" android:layout_weight="1" />
+                          <ImageView android:id="@+id/btnAudioTrack" android:layout_width="34dp" android:layout_height="34dp" android:layout_marginEnd="10dp" android:padding="6dp" android:src="@drawable/ic_audio" />
+                          <ImageView android:id="@+id/btnSubtitles" android:layout_width="34dp" android:layout_height="34dp" android:layout_marginEnd="10dp" android:padding="6dp" android:src="@drawable/ic_sub" />
+                          <ImageView android:id="@+id/btnBgPlay" android:layout_width="34dp" android:layout_height="34dp" android:layout_marginEnd="10dp" android:padding="6dp" android:src="@drawable/ic_headphone" />
+                          <ImageView android:id="@+id/btnPip" android:layout_width="34dp" android:layout_height="34dp" android:layout_marginEnd="10dp" android:padding="6dp" android:src="@drawable/ic_pip" />
+                          <ImageView android:id="@+id/btnSpeed" android:layout_width="34dp" android:layout_height="34dp" android:layout_marginEnd="10dp" android:padding="6dp" android:src="@drawable/ic_speed" />
+                          <ImageView android:id="@+id/btnPlaybackMore" android:layout_width="34dp" android:layout_height="34dp" android:padding="6dp" android:src="@drawable/ic_play_settings" />
+                      </LinearLayout>
+                      <SeekBar android:id="@+id/seekBar" android:layout_width="match_parent" android:layout_height="40dp" android:minHeight="40dp" android:paddingStart="6dp" android:paddingEnd="6dp" android:progressDrawable="@drawable/seek_progress" android:splitTrack="false" android:thumb="@drawable/seek_thumb" />
+                      <RelativeLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:paddingHorizontal="6dp">
+                          <TextView android:id="@+id/tvCurrentTime" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_alignParentStart="true" android:shadowColor="#CC000000" android:shadowRadius="4" android:text="00:00" android:textColor="#D1D5DB" android:textSize="11.5sp" />
+                          <TextView android:id="@+id/tvRemainingTime" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_alignParentEnd="true" android:shadowColor="#CC000000" android:shadowRadius="4" android:text="-00:00" android:textColor="#D1D5DB" android:textSize="11.5sp" />
+                      </RelativeLayout>
+                  </LinearLayout>
+              </RelativeLayout>
+          </RelativeLayout>
+          EOF
+
+          cat << 'EOF' > app/src/main/res/layout/activity_vault.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto" android:layout_width="match_parent" android:layout_height="match_parent" android:background="#111317">
+              <LinearLayout android:id="@+id/vaultTopBar" android:layout_width="match_parent" android:layout_height="50dp" android:gravity="center_vertical" android:orientation="horizontal" android:paddingHorizontal="10dp"><ImageView android:id="@+id/btnVaultBack" android:layout_width="34dp" android:layout_height="34dp" android:padding="5dp" android:src="@drawable/ic_back" /><TextView android:id="@+id/tvVaultTitle" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginStart="6dp" android:layout_weight="1" android:text="Private Folder" android:textColor="#FFFFFF" android:textSize="18sp" android:textStyle="bold" /><ImageView android:id="@+id/btnVaultInfo" android:layout_width="34dp" android:layout_height="34dp" android:padding="6dp" android:src="@drawable/ic_info" /></LinearLayout>
+              <LinearLayout android:id="@+id/pinArea" android:layout_width="match_parent" android:layout_height="match_parent" android:layout_below="@id/vaultTopBar" android:gravity="center_horizontal" android:orientation="vertical" android:paddingHorizontal="24dp" android:paddingTop="34dp">
+                  <TextView android:id="@+id/tvPinPrompt" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Enter PIN" android:textColor="#FFFFFF" android:textSize="18sp" android:textStyle="bold" />
+                  <LinearLayout android:id="@+id/pinBoxes" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="24dp" android:orientation="horizontal">
+                      <TextView android:id="@+id/pinBox1" android:layout_width="46dp" android:layout_height="46dp" android:layout_marginHorizontal="6dp" android:background="@drawable/bg_pin_box" android:gravity="center" android:textColor="#FFFFFF" android:textSize="20sp" android:textStyle="bold" /><TextView android:id="@+id/pinBox2" android:layout_width="46dp" android:layout_height="46dp" android:layout_marginHorizontal="6dp" android:background="@drawable/bg_pin_box" android:gravity="center" android:textColor="#FFFFFF" android:textSize="20sp" android:textStyle="bold" />
+                      <TextView android:id="@+id/pinBox3" android:layout_width="46dp" android:layout_height="46dp" android:layout_marginHorizontal="6dp" android:background="@drawable/bg_pin_box" android:gravity="center" android:textColor="#FFFFFF" android:textSize="20sp" android:textStyle="bold" /><TextView android:id="@+id/pinBox4" android:layout_width="46dp" android:layout_height="46dp" android:layout_marginHorizontal="6dp" android:background="@drawable/bg_pin_box" android:gravity="center" android:textColor="#FFFFFF" android:textSize="20sp" android:textStyle="bold" />
+                  </LinearLayout>
+                  <TextView android:id="@+id/btnForgotPin" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="22dp" android:padding="8dp" android:text="Forgot PIN?" android:textColor="#3B82F6" android:textSize="14sp" />
+                  <LinearLayout android:id="@+id/pinKeypad" android:layout_width="match_parent" android:layout_height="0dp" android:layout_marginTop="16dp" android:layout_weight="1" android:gravity="bottom" android:orientation="vertical" android:paddingBottom="18dp" />
+              </LinearLayout>
+              <RelativeLayout android:id="@+id/vaultContentArea" android:layout_width="match_parent" android:layout_height="match_parent" android:layout_below="@id/vaultTopBar" android:visibility="gone">
+                  <TextView android:id="@+id/tvVaultEmpty" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_centerInParent="true" android:text="No private videos" android:textColor="#777777" android:textSize="14sp" android:visibility="gone" />
+                  <androidx.recyclerview.widget.RecyclerView android:id="@+id/vaultRecycler" android:layout_width="match_parent" android:layout_height="match_parent" android:clipToPadding="false" android:paddingBottom="80dp" />
+                  <Button android:id="@+id/btnConfirmEncrypt" android:layout_width="match_parent" android:layout_height="46dp" android:layout_alignParentBottom="true" android:layout_margin="14dp" android:background="@drawable/bg_btn_blue" android:text="Encrypt Selected (0)" android:textAllCaps="false" android:textColor="#FFFFFF" android:visibility="gone" />
+                  <com.google.android.material.floatingactionbutton.FloatingActionButton android:id="@+id/fabVaultAdd" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_alignParentEnd="true" android:layout_alignParentBottom="true" android:layout_margin="18dp" android:src="@drawable/ic_add" app:backgroundTint="#3B82F6" app:fabSize="normal" app:tint="#FFFFFF" />
+              </RelativeLayout>
+          </RelativeLayout>
+          EOF
+
+          cat << 'EOF' > app/src/main/res/layout/activity_settings.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent" android:background="#111317" android:orientation="vertical">
+              <LinearLayout android:layout_width="match_parent" android:layout_height="48dp" android:gravity="center_vertical" android:orientation="horizontal" android:paddingHorizontal="10dp"><ImageView android:id="@+id/btnSettingsBack" android:layout_width="34dp" android:layout_height="34dp" android:padding="5dp" android:src="@drawable/ic_back" /><TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginStart="8dp" android:layout_weight="1" android:text="Settings" android:textColor="#FFFFFF" android:textSize="18sp" android:textStyle="bold" /><TextView android:id="@+id/btnResetSettings" android:layout_width="wrap_content" android:layout_height="wrap_content" android:padding="8dp" android:text="Reset" android:textColor="#FF5252" android:textSize="13sp" android:textStyle="bold" /></LinearLayout>
+              <EditText android:id="@+id/etSearchSettings" android:layout_width="match_parent" android:layout_height="38dp" android:layout_marginHorizontal="14dp" android:layout_marginBottom="6dp" android:background="@drawable/bg_card_dark" android:hint="Search settings..." android:paddingHorizontal="12dp" android:textColor="#FFFFFF" android:textColorHint="#8E959E" android:textSize="13sp" />
+              <ScrollView android:layout_width="match_parent" android:layout_height="match_parent"><LinearLayout android:id="@+id/settingsContainer" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:paddingHorizontal="12dp" android:paddingBottom="24dp" /></ScrollView>
+          </LinearLayout>
+          EOF
+
+          cat << 'EOF' > app/src/main/res/layout/dialog_sort.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="wrap_content" android:background="@drawable/bg_sheet_dark" android:orientation="vertical" android:paddingHorizontal="20dp" android:paddingTop="10dp" android:paddingBottom="18dp">
+              <View android:layout_width="34dp" android:layout_height="4dp" android:layout_gravity="center_horizontal" android:background="#666666" />
+              <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:text="Sort by" android:textColor="#CCCCCC" android:textSize="16sp" />
+              <RadioGroup android:id="@+id/rgSortField" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp"><RadioButton android:id="@+id/rbName" android:layout_width="match_parent" android:layout_height="44dp" android:buttonTint="#3B82F6" android:paddingStart="14dp" android:text="Name" android:textColor="#FFFFFF" android:textSize="15sp" /><RadioButton android:id="@+id/rbDate" android:layout_width="match_parent" android:layout_height="44dp" android:buttonTint="#3B82F6" android:paddingStart="14dp" android:text="Date" android:textColor="#FFFFFF" android:textSize="15sp" /><RadioButton android:id="@+id/rbLength" android:layout_width="match_parent" android:layout_height="44dp" android:buttonTint="#3B82F6" android:paddingStart="14dp" android:text="Length" android:textColor="#FFFFFF" android:textSize="15sp" /><RadioButton android:id="@+id/rbSize" android:layout_width="match_parent" android:layout_height="44dp" android:buttonTint="#3B82F6" android:paddingStart="14dp" android:text="Size" android:textColor="#FFFFFF" android:textSize="15sp" /></RadioGroup>
+              <View android:layout_width="match_parent" android:layout_height="1dp" android:layout_marginVertical="8dp" android:background="#33353A" />
+              <RadioGroup android:id="@+id/rgSortOrder" android:layout_width="match_parent" android:layout_height="wrap_content"><RadioButton android:id="@+id/rbAsc" android:layout_width="match_parent" android:layout_height="44dp" android:buttonTint="#3B82F6" android:paddingStart="14dp" android:text="A to Z" android:textColor="#FFFFFF" android:textSize="15sp" /><RadioButton android:id="@+id/rbDesc" android:layout_width="match_parent" android:layout_height="44dp" android:buttonTint="#3B82F6" android:paddingStart="14dp" android:text="Z to A" android:textColor="#FFFFFF" android:textSize="15sp" /></RadioGroup>
+              <TextView android:id="@+id/btnSortDone" android:layout_width="wrap_content" android:layout_height="38dp" android:layout_gravity="end" android:layout_marginTop="10dp" android:background="@drawable/bg_btn_blue" android:gravity="center" android:paddingHorizontal="24dp" android:text="Done" android:textColor="#FFFFFF" android:textSize="14sp" android:textStyle="bold" />
+          </LinearLayout>
+          EOF
+
+          cat << 'EOF' > app/src/main/res/layout/dialog_tracks.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="wrap_content" android:background="@drawable/bg_dialog_rounded" android:orientation="vertical" android:padding="16dp">
+              <TextView android:id="@+id/tvDialogTitle" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Subtitle" android:textColor="#FFFFFF" android:textSize="18sp" android:textStyle="bold" />
+              <LinearLayout android:id="@+id/rowOpenExternal" android:layout_width="match_parent" android:layout_height="40dp" android:layout_marginTop="10dp" android:gravity="center_vertical" android:orientation="horizontal"><ImageView android:layout_width="20dp" android:layout_height="20dp" android:src="@drawable/ic_folder_outline" /><TextView android:id="@+id/tvOpenExternal" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="12dp" android:text="Open" android:textColor="#FFFFFF" android:textSize="14sp" /></LinearLayout>
+              <ScrollView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:background="@drawable/bg_dialog_border" android:padding="6dp"><LinearLayout android:id="@+id/trackListContainer" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" /></ScrollView>
+              <LinearLayout android:id="@+id/rowTrackSettings" android:layout_width="match_parent" android:layout_height="42dp" android:layout_marginTop="8dp" android:gravity="center_vertical" android:orientation="horizontal"><ImageView android:layout_width="18dp" android:layout_height="18dp" android:src="@drawable/ic_settings" /><TextView android:id="@+id/tvTrackSettings" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginStart="12dp" android:layout_weight="1" android:text="Settings" android:textColor="#FFFFFF" android:textSize="14sp" /><TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="▼" android:textColor="#CCCCCC" android:textSize="11sp" /></LinearLayout>
+          </LinearLayout>
+          EOF
+
+          cat << 'EOF' > app/src/main/res/layout/sheet_actions.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="wrap_content" android:background="@drawable/bg_sheet_dark" android:orientation="vertical" android:paddingHorizontal="18dp" android:paddingTop="14dp" android:paddingBottom="16dp">
+              <LinearLayout android:layout_width="match_parent" android:layout_height="40dp" android:gravity="center_vertical" android:orientation="horizontal"><TextView android:id="@+id/tvSheetTitle" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:ellipsize="end" android:maxLines="1" android:textColor="#D1D5DB" android:textSize="16sp" android:textStyle="bold" /><ImageView android:id="@+id/btnSheetInfo" android:layout_width="30dp" android:layout_height="30dp" android:padding="4dp" android:src="@drawable/ic_info" /></LinearLayout>
+              <LinearLayout android:id="@+id/sheetContainer" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:orientation="vertical" />
+          </LinearLayout>
+          EOF
+
+          cat << 'EOF' > app/src/main/java/com/nexaplay/video/NexaApp.java
+          package com.nexaplay.video;
+          import android.app.Application; import java.io.PrintWriter; import java.io.StringWriter;
+          public class NexaApp extends Application {
+              @Override public void onCreate() {
+                  super.onCreate(); Thread.UncaughtExceptionHandler prev = Thread.getDefaultUncaughtExceptionHandler();
+                  Thread.setDefaultUncaughtExceptionHandler((t, e) -> { try { StringWriter sw = new StringWriter(); e.printStackTrace(new PrintWriter(sw)); getSharedPreferences("nexa_cfg", MODE_PRIVATE).edit().putString("last_crash", sw.toString()).commit(); } catch (Exception ignored) {} if (prev != null) prev.uncaughtException(t, e); });
+              }
+          }
+          EOF
+
+          cat << 'EOF' > app/src/main/java/com/nexaplay/video/MediaModels.java
+          package com.nexaplay.video;
+          import java.util.ArrayList;
+          class VideoItem { public String id, title, path, folderName, vaultFileName; public long duration, size, dateAdded; public int width, height; public boolean hasSrt, isVaultItem, isNetworkItem; public boolean is4K() { return width >= 3800 || height >= 2100; } public boolean isNew() { return dateAdded >= (System.currentTimeMillis() / 1000L) - 604800L; } }
+          class FolderItem { public String name; public ArrayList<VideoItem> videos = new ArrayList<>(); public FolderItem(String name) { this.name = name; } }
+          class PlaylistHolder { public static ArrayList<VideoItem> currentList = new ArrayList<>(); public static int currentIndex = 0; public static boolean startInBg = false; }
+          EOF
+
+          cat << 'EOF' > app/src/main/java/com/nexaplay/video/PrefsManager.java
+          package com.nexaplay.video;
+          import android.content.Context; import android.content.SharedPreferences; import org.json.JSONArray; import org.json.JSONObject;
+          import java.util.ArrayList; import java.util.HashSet; import java.util.Iterator; import java.util.Set;
+          public class PrefsManager {
+              private final SharedPreferences p;
+              public PrefsManager(Context ctx) { p = ctx.getApplicationContext().getSharedPreferences("nexa_cfg", Context.MODE_PRIVATE); }
+              public SharedPreferences raw() { return p; }
+              public int getThemeMode() { return p.getInt("theme_mode", 2); }
+              public void setThemeMode(int v) { p.edit().putInt("theme_mode", v).apply(); }
+              public int getOrientationMode() { return p.getInt("orient_mode", 0); }
+              public int getVolumeSide() { return p.getInt("vol_side", 1); }
+              public int getBrightSide() { return p.getInt("bright_side", 0); }
+              public float getVerticalSensitivity() { return p.getFloat("v_sens", 2.5f); }
+              public int getSortMode() { return p.getInt("sort_mode", 0); }
+              public boolean isSortAsc() { return p.getBoolean("sort_asc", true); }
+              public void setSort(int m, boolean asc) { p.edit().putInt("sort_mode", m).putBoolean("sort_asc", asc).apply(); }
+              public float getDefaultSpeed() { return p.getFloat("def_speed", 1.0f); }
+              public boolean isResumeEnabled() { return p.getBoolean("resume_play", true); }
+              public boolean isAutoNext() { return p.getBoolean("auto_next", true); }
+              public int getSeekSec() { return p.getInt("seek_sec", 10); }
+              public int getSwipeSeekSpanSec() { return p.getInt("swipe_span_sec", 180); }
+              public int getAutoHideMs() { return p.getInt("autohide_ms", 4000); }
+              public int getDecoderMode() { return p.getInt("decoder_mode", 0); }
+              public boolean isBgAudioDefault() { return p.getBoolean("bg_audio", false); }
+              public boolean isAudioFocus() { return p.getBoolean("audio_focus", true); }
+              public boolean isStereoMono() { return p.getBoolean("mono_audio", false); }
+              public boolean isSubAutoLoad() { return p.getBoolean("sub_auto", true); }
+              public int getSubSize() { return p.getInt("sub_size", 20); }
+              public String getSubEncoding() { return p.getString("sub_enc", "UTF-8"); }
+              public boolean isGestureTap() { return p.getBoolean("g_tap", true); }
+              public boolean isGestureDblTap() { return p.getBoolean("g_dbl", true); }
+              public boolean isGestureSwipeSeek() { return p.getBoolean("g_seek", true); }
+              public boolean isGestureBright() { return p.getBoolean("g_bright", true); }
+              public boolean isGestureVol() { return p.getBoolean("g_vol", true); }
+              public boolean isGesturePinch() { return p.getBoolean("g_pinch", true); }
+              public boolean isGestureLongPress() { return p.getBoolean("g_long", true); }
+              public boolean isGridView() { return p.getBoolean("grid_view", false); }
+              public void setGridView(boolean g) { p.edit().putBoolean("grid_view", g).apply(); }
+              public boolean isShowHidden() { return p.getBoolean("show_hidden", false); }
+              public boolean isShowExt() { return p.getBoolean("show_ext", true); }
+              public void savePosition(String path, long pos) { p.edit().putLong("pos_" + path.hashCode(), pos).apply(); }
+              public long getPosition(String path) { return p.getLong("pos_" + path.hashCode(), 0); }
+              public void markWatched(String path) { if (path == null) return; Set<String> s = new HashSet<>(p.getStringSet("watched", new HashSet<>())); s.add(path); p.edit().putStringSet("watched", s).apply(); }
+              public boolean isWatched(String path) { return path != null && p.getStringSet("watched", new HashSet<>()).contains(path); }
+              public Set<String> getFavorites() { return new HashSet<>(p.getStringSet("favs", new HashSet<>())); }
+              public void toggleFavorite(String path) { Set<String> s = getFavorites(); if (s.contains(path)) s.remove(path); else s.add(path); p.edit().putStringSet("favs", s).apply(); }
+              public boolean isFavorite(String path) { return getFavorites().contains(path); }
+              public Set<String> getExcludedFolders() { return new HashSet<>(p.getStringSet("excluded", new HashSet<>())); }
+              public void excludeFolder(String name) { Set<String> s = getExcludedFolders(); s.add(name); p.edit().putStringSet("excluded", s).apply(); }
+              public void clearExcludedFolders() { p.edit().remove("excluded").apply(); }
+              public void addToPlaylist(String name, ArrayList<VideoItem> items) {
+                  try { JSONObject obj = new JSONObject(p.getString("playlists", "{}")); JSONArray arr = obj.optJSONArray(name); if (arr == null) arr = new JSONArray(); for (VideoItem v : items) arr.put(v.path); obj.put(name, arr); p.edit().putString("playlists", obj.toString()).apply(); } catch (Exception ignored) {}
+              }
+              public ArrayList<String> getPlaylistNames() { ArrayList<String> out = new ArrayList<>(); try { JSONObject o = new JSONObject(p.getString("playlists", "{}")); Iterator<String> it = o.keys(); while (it.hasNext()) out.add(it.next()); } catch (Exception ignored) {} return out; }
+              public ArrayList<String> getPlaylistPaths(String name) { ArrayList<String> out = new ArrayList<>(); try { JSONArray a = new JSONObject(p.getString("playlists", "{}")).optJSONArray(name); if (a != null) for (int i = 0; i < a.length(); i++) out.add(a.getString(i)); } catch (Exception ignored) {} return out; }
+              public void addHistory(String path, String title) {
+                  p.edit().putString("last_title", title).apply(); String cur = p.getString("history", ""); StringBuilder sb = new StringBuilder(path); int count = 1;
+                  for (String item : cur.split("\\|\\|")) if (!item.isEmpty() && !item.equals(path) && count < 40) { sb.append("||").append(item); count++; }
+                  p.edit().putString("history", sb.toString()).apply();
+              }
+              public String getLastTitle() { return p.getString("last_title", "Resume"); }
+              public String[] getHistoryPaths() { String cur = p.getString("history", ""); return cur.isEmpty() ? new String[0] : cur.split("\\|\\|"); }
+              public String getLastCrash() { return p.getString("last_crash", "No crashes recorded"); }
+              public void resetAll() { p.edit().clear().apply(); }
+          }
+          EOF
+
+          cat << 'EOF' > app/src/main/java/com/nexaplay/video/VaultManager.java
+          package com.nexaplay.video;
+          import android.content.Context; import android.content.SharedPreferences; import android.media.MediaScannerConnection;
+          import android.os.Build; import android.os.Environment; import android.security.keystore.KeyGenParameterSpec; import android.security.keystore.KeyProperties; import android.util.Base64;
+          import org.json.JSONArray; import org.json.JSONObject;
+          import java.io.DataInputStream; import java.io.DataOutputStream; import java.io.File; import java.io.FileInputStream; import java.io.FileOutputStream; import java.io.RandomAccessFile;
+          import java.security.Key; import java.security.KeyStore; import java.security.MessageDigest; import java.security.SecureRandom; import java.util.ArrayList; import java.util.Arrays; import java.util.UUID;
+          import javax.crypto.Cipher; import javax.crypto.CipherInputStream; import javax.crypto.CipherOutputStream; import javax.crypto.KeyGenerator; import javax.crypto.SecretKey; import javax.crypto.SecretKeyFactory;
+          import javax.crypto.spec.GCMParameterSpec; import javax.crypto.spec.IvParameterSpec; import javax.crypto.spec.PBEKeySpec; import javax.crypto.spec.SecretKeySpec;
+
+          public class VaultManager {
+              private static final String PREF = "nexa_vault_prefs", KEY_ALIAS = "NexaPlayVaultAESGCMv2";
+              private static final byte[] MAGIC_V4 = new byte[]{'N','X','V','4'}, MAGIC_V3 = new byte[]{'N','X','V','3'};
+              private static final int HEADER_ENC_BYTES = 2097152;
+              private final Context context; private final SharedPreferences prefs;
+              public VaultManager(Context ctx) { context = ctx.getApplicationContext(); prefs = context.getSharedPreferences(PREF, Context.MODE_PRIVATE); }
+              public boolean hasPin() { return prefs.contains("pin_hash"); }
+              public void setPin(String pin) { byte[] salt = new byte[16]; new SecureRandom().nextBytes(salt); prefs.edit().putString("pin_salt", Base64.encodeToString(salt, Base64.NO_WRAP)).putString("pin_hash", hashPin(pin, salt)).apply(); getOrCreateGcmKey(); }
+              public boolean verifyPin(String pin) {
+                  String s = prefs.getString("pin_salt", null);
+                  if (s != null) { try { return MessageDigest.isEqual(prefs.getString("pin_hash", "").getBytes("UTF-8"), hashPin(pin, Base64.decode(s, Base64.NO_WRAP)).getBytes("UTF-8")); } catch (Exception ignored) { return false; } }
+                  boolean leg = prefs.getString("pin_hash", "").equals(sha256(pin)); if (leg) setPin(pin); return leg;
+              }
+              private String hashPin(String pin, byte[] salt) { try { PBEKeySpec spec = new PBEKeySpec(pin.toCharArray(), salt, 65536, 256); byte[] out = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecret(spec).getEncoded(); spec.clearPassword(); return Base64.encodeToString(out, Base64.NO_WRAP); } catch (Exception e) { return sha256(pin); } }
+              private String sha256(String in) { try { byte[] b = MessageDigest.getInstance("SHA-256").digest(in.getBytes("UTF-8")); StringBuilder sb = new StringBuilder(); for (byte x : b) sb.append(String.format("%02x", x)); return sb.toString(); } catch (Exception e) { return ""; } }
+              private SecretKey getOrCreateGcmKey() {
+                  try {
+                      KeyStore ks = KeyStore.getInstance("AndroidKeyStore"); ks.load(null); Key k = ks.getKey(KEY_ALIAS, null); if (k instanceof SecretKey) return (SecretKey) k;
+                      KeyGenerator kg = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore");
+                      kg.init(new KeyGenParameterSpec.Builder(KEY_ALIAS, KeyProperties.PURPOSE_ENCRYPT | KeyProperties.PURPOSE_DECRYPT).setKeySize(256).setBlockModes(KeyProperties.BLOCK_MODE_GCM).setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE).build());
+                      return kg.generateKey();
+                  } catch (Exception e) { throw new IllegalStateException(e); }
+              }
+              private SecretKey getFastMasterKey() {
+                  String b64 = prefs.getString("fast_ctr_key", null);
+                  if (b64 == null) { byte[] k = new byte[32]; new SecureRandom().nextBytes(k); b64 = Base64.encodeToString(k, Base64.NO_WRAP); prefs.edit().putString("fast_ctr_key", b64).apply(); return new SecretKeySpec(k, "AES"); }
+                  return new SecretKeySpec(Base64.decode(b64, Base64.NO_WRAP), "AES");
+              }
+              private File getVaultDir() { File d = new File(context.getFilesDir(), "vault"); if (!d.exists()) { d.mkdirs(); try { new File(d, ".nomedia").createNewFile(); } catch (Exception ignored) {} } return d; }
+              private File getPublicVaultDir() { File d = new File(Environment.getExternalStorageDirectory(), ".NexaVault"); if (!d.exists()) { d.mkdirs(); try { new File(d, ".nomedia").createNewFile(); } catch (Exception ignored) {} } return d; }
+              private boolean hasAllFiles() { return Build.VERSION.SDK_INT < Build.VERSION_CODES.R || Environment.isExternalStorageManager(); }
+              public boolean encryptIntoVault(VideoItem item) {
+                  File src = new File(item.path); if (!src.isFile()) return false;
+                  if (hasAllFiles()) {
+                      String vName = "v_" + UUID.randomUUID().toString().replace("-", "") + ".nexa"; File dst = new File(getPublicVaultDir(), vName);
+                      if (src.renameTo(dst)) {
+                          try {
+                              int hdrLen = (int) Math.min(dst.length(), HEADER_ENC_BYTES); byte[] plain = new byte[hdrLen];
+                              try (RandomAccessFile raf = new RandomAccessFile(dst, "rw")) {
+                                  raf.readFully(plain); Cipher c = Cipher.getInstance("AES/GCM/NoPadding"); c.init(Cipher.ENCRYPT_MODE, getOrCreateGcmKey()); byte[] iv = c.getIV(), enc = c.doFinal(plain);
+                                  try (DataOutputStream dos = new DataOutputStream(new FileOutputStream(new File(getVaultDir(), vName + ".hdr")))) { dos.write(MAGIC_V4); dos.writeInt(hdrLen); dos.writeByte(iv.length); dos.write(iv); dos.writeInt(enc.length); dos.write(enc); }
+                                  byte[] noise = new byte[hdrLen]; new SecureRandom().nextBytes(noise); raf.seek(0); raf.write(noise);
+                              }
+                              saveMeta(item, vName); MediaScannerConnection.scanFile(context, new String[]{item.path}, null, null); return true;
+                          } catch (Exception e) { dst.renameTo(src); }
+                      }
+                  }
+                  return encryptFastCtr(item, src, true);
+              }
+              public boolean encryptImportedFile(VideoItem item, File srcCopy) { return encryptFastCtr(item, srcCopy, false); }
+              private boolean encryptFastCtr(VideoItem item, File src, boolean deleteSrc) {
+                  if (src == null || !src.isFile()) return false; String encName = "v_" + UUID.randomUUID().toString().replace("-", "") + ".nexa"; File dst = new File(getVaultDir(), encName);
+                  try (FileInputStream fis = new FileInputStream(src); FileOutputStream fos = new FileOutputStream(dst)) {
+                      byte[] iv = new byte[16]; new SecureRandom().nextBytes(iv); fos.write(new byte[]{'N','X','C','1'}); fos.write(iv);
+                      Cipher c = Cipher.getInstance("AES/CTR/NoPadding"); c.init(Cipher.ENCRYPT_MODE, getFastMasterKey(), new IvParameterSpec(iv));
+                      try (CipherOutputStream cos = new CipherOutputStream(fos, c)) { byte[] buf = new byte[262144]; int n; while ((n = fis.read(buf)) != -1) cos.write(buf, 0, n); }
+                      saveMeta(item, encName); if (deleteSrc) src.delete(); return true;
+                  } catch (Exception e) { dst.delete(); return false; }
+              }
+              public File getPlayableFile(VideoItem item) { File pub = new File(getPublicVaultDir(), item.vaultFileName), hdr = new File(getVaultDir(), item.vaultFileName + ".hdr"); if (pub.isFile() && hdr.isFile()) return restoreHeaderInPlace(pub, hdr) ? pub : null; return decryptToTemp(item); }
+              public void reLockIfNeeded(VideoItem item) {
+                  if (item == null || !item.isVaultItem) return; File pub = new File(getPublicVaultDir(), item.vaultFileName), hdr = new File(getVaultDir(), item.vaultFileName + ".hdr");
+                  if (pub.isFile() && hdr.isFile()) { try (RandomAccessFile raf = new RandomAccessFile(pub, "rw"); DataInputStream dis = new DataInputStream(new FileInputStream(hdr))) { byte[] m = new byte[4]; dis.readFully(m); int hdrLen = dis.readInt(); byte[] noise = new byte[hdrLen]; new SecureRandom().nextBytes(noise); raf.seek(0); raf.write(noise); } catch (Exception ignored) {} }
+              }
+              private boolean restoreHeaderInPlace(File pub, File hdr) {
+                  try (DataInputStream dis = new DataInputStream(new FileInputStream(hdr)); RandomAccessFile raf = new RandomAccessFile(pub, "rw")) {
+                      byte[] m = new byte[4]; dis.readFully(m); if (!Arrays.equals(m, MAGIC_V4)) return false;
+                      int hdrLen = dis.readInt(), ivLen = dis.readUnsignedByte(); byte[] iv = new byte[ivLen]; dis.readFully(iv); int encLen = dis.readInt(); byte[] enc = new byte[encLen]; dis.readFully(enc);
+                      Cipher c = Cipher.getInstance("AES/GCM/NoPadding"); c.init(Cipher.DECRYPT_MODE, getOrCreateGcmKey(), new GCMParameterSpec(128, iv)); byte[] plain = c.doFinal(enc); raf.seek(0); raf.write(plain, 0, Math.min(plain.length, hdrLen)); return true;
+                  } catch (Exception e) { return false; }
+              }
+              private File decryptToTemp(VideoItem item) {
+                  File src = new File(getVaultDir(), item.vaultFileName); if (!src.isFile()) return null;
+                  String ext = item.title != null && item.title.contains(".") ? item.title.substring(item.title.lastIndexOf('.')) : ".mp4";
+                  File temp = new File(context.getCacheDir(), "vault_play_" + UUID.randomUUID() + ext);
+                  try (FileInputStream fis = new FileInputStream(src); FileOutputStream fos = new FileOutputStream(temp)) {
+                      byte[] hdr = new byte[4]; if (fis.read(hdr) != 4) return null;
+                      if (Arrays.equals(hdr, new byte[]{'N','X','C','1'})) {
+                          byte[] iv = new byte[16]; if (fis.read(iv) != 16) return null; Cipher c = Cipher.getInstance("AES/CTR/NoPadding"); c.init(Cipher.DECRYPT_MODE, getFastMasterKey(), new IvParameterSpec(iv));
+                          try (CipherInputStream cis = new CipherInputStream(fis, c)) { byte[] buf = new byte[262144]; int n; while ((n = cis.read(buf)) != -1) fos.write(buf, 0, n); } return temp;
+                      } else if (Arrays.equals(hdr, MAGIC_V3)) {
+                          DataInputStream dis = new DataInputStream(fis); SecretKey key = getOrCreateGcmKey();
+                          while (dis.available() > 0) { int ivLen = dis.readUnsignedByte(); byte[] iv = new byte[ivLen]; dis.readFully(iv); int encLen = dis.readInt(); byte[] enc = new byte[encLen]; dis.readFully(enc); Cipher c = Cipher.getInstance("AES/GCM/NoPadding"); c.init(Cipher.DECRYPT_MODE, key, new GCMParameterSpec(128, iv)); fos.write(c.doFinal(enc)); }
+                          return temp;
+                      }
+                      return null;
+                  } catch (Exception e) { temp.delete(); return null; }
+              }
+              public boolean restoreFromVault(VideoItem item) {
+                  File pub = new File(getPublicVaultDir(), item.vaultFileName), hdr = new File(getVaultDir(), item.vaultFileName + ".hdr");
+                  if (pub.isFile() && hdr.isFile()) {
+                      if (!restoreHeaderInPlace(pub, hdr)) return false; File dst = new File(item.path); if (dst.getParentFile() != null) dst.getParentFile().mkdirs();
+                      if (pub.renameTo(dst)) { hdr.delete(); removeMeta(item.vaultFileName); MediaScannerConnection.scanFile(context, new String[]{dst.getAbsolutePath()}, null, null); return true; } return false;
+                  }
+                  File temp = decryptToTemp(item); if (temp == null) return false;
+                  try { File dst = new File(item.path); if (dst.getParentFile() != null) dst.getParentFile().mkdirs(); try (FileInputStream fis = new FileInputStream(temp); FileOutputStream fos = new FileOutputStream(dst)) { byte[] buf = new byte[262144]; int n; while ((n = fis.read(buf)) != -1) fos.write(buf, 0, n); } new File(getVaultDir(), item.vaultFileName).delete(); removeMeta(item.vaultFileName); return true; }
+                  catch (Exception e) { return false; } finally { temp.delete(); }
+              }
+              public void deleteVaultItem(VideoItem item) { new File(getVaultDir(), item.vaultFileName).delete(); new File(getVaultDir(), item.vaultFileName + ".hdr").delete(); new File(getPublicVaultDir(), item.vaultFileName).delete(); removeMeta(item.vaultFileName); }
+              private void saveMeta(VideoItem item, String encName) { try { JSONArray arr = new JSONArray(prefs.getString("vault_meta", "[]")); JSONObject o = new JSONObject(); o.put("title", item.title); o.put("origPath", item.path); o.put("duration", item.duration); o.put("size", item.size); o.put("date", System.currentTimeMillis() / 1000L); o.put("width", item.width); o.put("height", item.height); o.put("vaultFile", encName); arr.put(o); prefs.edit().putString("vault_meta", arr.toString()).commit(); } catch (Exception ignored) {} }
+              private void removeMeta(String encName) { try { JSONArray arr = new JSONArray(prefs.getString("vault_meta", "[]")), next = new JSONArray(); for (int i = 0; i < arr.length(); i++) if (!encName.equals(arr.getJSONObject(i).optString("vaultFile"))) next.put(arr.getJSONObject(i)); prefs.edit().putString("vault_meta", next.toString()).commit(); } catch (Exception ignored) {} }
+              public ArrayList<VideoItem> getVaultVideos() {
+                  ArrayList<VideoItem> list = new ArrayList<>();
+                  try { JSONArray arr = new JSONArray(prefs.getString("vault_meta", "[]")); for (int i = 0; i < arr.length(); i++) { JSONObject o = arr.getJSONObject(i); VideoItem v = new VideoItem(); v.title = o.optString("title"); v.path = o.optString("origPath"); v.duration = o.optLong("duration"); v.size = o.optLong("size"); v.dateAdded = o.optLong("date"); v.width = o.optInt("width"); v.height = o.optInt("height"); v.vaultFileName = o.optString("vaultFile"); v.isVaultItem = true; if (new File(getVaultDir(), v.vaultFileName).isFile() || new File(getPublicVaultDir(), v.vaultFileName).isFile()) list.add(v); } } catch (Exception ignored) {}
+                  return list;
+              }
+          }
+          EOF
+
+          cat << 'EOF' > app/src/main/java/com/nexaplay/video/Adapters.java
+          package com.nexaplay.video;
+          import android.content.ContentUris; import android.content.Context; import android.graphics.Bitmap; import android.media.ThumbnailUtils; import android.os.Build; import android.os.Handler; import android.os.Looper; import android.provider.MediaStore; import android.util.LruCache; import android.util.Size; import android.view.LayoutInflater; import android.view.View; import android.view.ViewGroup; import android.widget.ImageView; import android.widget.TextView;
+          import androidx.annotation.NonNull; import androidx.recyclerview.widget.RecyclerView;
+          import java.io.File; import java.util.ArrayList; import java.util.HashSet; import java.util.Locale; import java.util.concurrent.ExecutorService; import java.util.concurrent.Executors;
+
+          class FolderAdapter extends RecyclerView.Adapter<FolderAdapter.VH> {
+              interface OnFolderClick { void onClick(FolderItem f); void onMore(FolderItem f); }
+              private final ArrayList<FolderItem> items; private final PrefsManager prefs; private final OnFolderClick listener;
+              FolderAdapter(ArrayList<FolderItem> items, PrefsManager prefs, OnFolderClick l) { this.items = items; this.prefs = prefs; this.listener = l; }
+              @NonNull @Override public VH onCreateViewHolder(@NonNull ViewGroup p, int vt) { return new VH(LayoutInflater.from(p.getContext()).inflate(R.layout.item_folder, p, false)); }
+              @Override public void onBindViewHolder(@NonNull VH h, int pos) {
+                  FolderItem f = items.get(pos); h.tvName.setText(f.name); h.tvCount.setText(f.videos.size() + (f.videos.size() == 1 ? " video" : " videos"));
+                  boolean hasNew = false; for (VideoItem v : f.videos) if (v.isNew() && !prefs.isWatched(v.path)) { hasNew = true; break; }
+                  h.tvName.setTextColor(hasNew ? 0xFF3B82F6 : 0xFFE5E7EB);
+                  h.itemView.setOnClickListener(v -> listener.onClick(f)); h.btnMore.setOnClickListener(v -> listener.onMore(f)); h.itemView.setOnLongClickListener(v -> { listener.onMore(f); return true; });
+              }
+              @Override public int getItemCount() { return items.size(); }
+              static class VH extends RecyclerView.ViewHolder { TextView tvName, tvCount; ImageView btnMore; VH(View v) { super(v); tvName = v.findViewById(R.id.tvFolderName); tvCount = v.findViewById(R.id.tvVideoCount); btnMore = v.findViewById(R.id.btnMoreFolder); } }
+          }
+
+          class VideoAdapter extends RecyclerView.Adapter<VideoAdapter.VH> {
+              interface OnVideoAction { void onPlay(int pos); void onMore(VideoItem item); void onToggleSelect(VideoItem item); }
+              private final ArrayList<VideoItem> items; private final HashSet<String> selectedPaths; private final PrefsManager prefs; private final boolean pickerMode; private final OnVideoAction listener;
+              private static final ExecutorService EXEC = Executors.newFixedThreadPool(2); private final Handler main = new Handler(Looper.getMainLooper());
+              private static final LruCache<String, Bitmap> cache = new LruCache<String, Bitmap>(12 * 1024 * 1024) { @Override protected int sizeOf(String k, Bitmap v) { return v.getByteCount(); } };
+              VideoAdapter(ArrayList<VideoItem> items, HashSet<String> selected, PrefsManager prefs, boolean pickerMode, OnVideoAction l) { this.items = items; this.selectedPaths = selected; this.prefs = prefs; this.pickerMode = pickerMode; this.listener = l; }
+              @NonNull @Override public VH onCreateViewHolder(@NonNull ViewGroup p, int vt) { return new VH(LayoutInflater.from(p.getContext()).inflate(R.layout.item_video, p, false)); }
+              @Override public void onBindViewHolder(@NonNull VH h, int pos) {
+                  VideoItem item = items.get(pos); String name = item.title != null ? item.title : "Video";
+                  if (!prefs.isShowExt() && name.contains(".")) name = name.substring(0, name.lastIndexOf('.'));
+                  h.tvTitle.setText(name); h.tvBadgeNew.setVisibility(item.isNew() && !item.isVaultItem && !prefs.isWatched(item.path) ? View.VISIBLE : View.GONE);
+                  h.tvBadgeSrt.setVisibility(item.hasSrt ? View.VISIBLE : View.GONE); h.tvBadge4k.setVisibility(item.is4K() ? View.VISIBLE : View.GONE);
+                  long saved = !item.isVaultItem && item.path != null ? prefs.getPosition(item.path) : 0;
+                  if (saved > 1000 && item.duration > 0) {
+                      h.tvMeta.setText(fmt(saved) + "/" + fmt(item.duration)); h.thumbProgressTrack.setVisibility(View.VISIBLE);
+                      int tw = (int) (110 * h.itemView.getResources().getDisplayMetrics().density);
+                      ViewGroup.LayoutParams lp = h.thumbProgressFill.getLayoutParams(); lp.width = Math.max(4, (int) (tw * Math.min(1f, saved / (float) item.duration))); h.thumbProgressFill.setLayoutParams(lp);
+                  } else { h.tvMeta.setText(item.isVaultItem ? "Encrypted • " + fmt(item.duration) : fmt(item.duration)); h.thumbProgressTrack.setVisibility(View.GONE); }
+                  h.root.setBackgroundColor(selectedPaths.contains(item.path) ? 0xFF1C2B45 : 0x00000000); h.btnMore.setVisibility(pickerMode ? View.GONE : View.VISIBLE);
+                  h.ivThumb.setImageBitmap(null); h.ivThumb.setTag(item.path); Context appCtx = h.itemView.getContext().getApplicationContext();
+                  if (!item.isVaultItem && !item.isNetworkItem && item.path != null) {
+                      Bitmap cached = cache.get(item.path);
+                      if (cached != null) h.ivThumb.setImageBitmap(cached);
+                      else EXEC.execute(() -> {
+                          Bitmap b = null;
+                          try { if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && item.id != null) b = appCtx.getContentResolver().loadThumbnail(ContentUris.withAppendedId(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, Long.parseLong(item.id)), new Size(320, 180), null); } catch (Exception ignored) {}
+                          if (b == null) try { if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) b = ThumbnailUtils.createVideoThumbnail(new File(item.path), new Size(320, 180), null); else b = ThumbnailUtils.createVideoThumbnail(item.path, MediaStore.Images.Thumbnails.MINI_KIND); } catch (Exception ignored) {}
+                          if (b != null) { cache.put(item.path, b); Bitmap fb = b; main.post(() -> { if (item.path.equals(h.ivThumb.getTag())) h.ivThumb.setImageBitmap(fb); }); }
+                      });
+                  }
+                  h.itemView.setOnClickListener(v -> { if (pickerMode || !selectedPaths.isEmpty()) listener.onToggleSelect(item); else { int p = h.getBindingAdapterPosition(); if (p != RecyclerView.NO_POSITION) listener.onPlay(p); } });
+                  h.itemView.setOnLongClickListener(v -> { listener.onToggleSelect(item); return true; }); h.btnMore.setOnClickListener(v -> listener.onMore(item));
+              }
+              @Override public int getItemCount() { return items.size(); }
+              private String fmt(long ms) { if (ms <= 0) return "00:00"; long s = ms / 1000, hr = s / 3600, m = (s % 3600) / 60, sc = s % 60; return hr > 0 ? String.format(Locale.US, "%d:%02d:%02d", hr, m, sc) : String.format(Locale.US, "%02d:%02d", m, sc); }
+              static class VH extends RecyclerView.ViewHolder { View root, thumbProgressTrack, thumbProgressFill; ImageView ivThumb, btnMore; TextView tvTitle, tvBadgeNew, tvBadgeSrt, tvBadge4k, tvMeta; VH(View v) { super(v); root = v.findViewById(R.id.videoRowRoot); ivThumb = v.findViewById(R.id.ivThumb); btnMore = v.findViewById(R.id.btnMoreVideo); tvTitle = v.findViewById(R.id.tvVideoTitle); tvBadgeNew = v.findViewById(R.id.tvBadgeNew); tvBadgeSrt = v.findViewById(R.id.tvBadgeSrt); tvBadge4k = v.findViewById(R.id.tvBadge4k); tvMeta = v.findViewById(R.id.tvVideoMeta); thumbProgressTrack = v.findViewById(R.id.thumbProgressTrack); thumbProgressFill = v.findViewById(R.id.thumbProgressFill); } }
+          }
+          EOF
+
+          cat << 'EOF' > app/src/main/java/com/nexaplay/video/VaultActivity.java
+          package com.nexaplay.video;
+          import android.app.AlertDialog; import android.app.ProgressDialog; import android.content.ContentUris; import android.content.Intent; import android.graphics.Color; import android.graphics.Typeface; import android.graphics.drawable.GradientDrawable; import android.net.Uri; import android.os.Build; import android.os.Bundle; import android.os.Environment; import android.provider.MediaStore; import android.provider.Settings; import android.view.Gravity; import android.view.View; import android.widget.Button; import android.widget.LinearLayout; import android.widget.PopupMenu; import android.widget.TextView; import android.widget.Toast;
+          import androidx.annotation.NonNull; import androidx.appcompat.app.AppCompatActivity; import androidx.biometric.BiometricManager; import androidx.biometric.BiometricPrompt; import androidx.core.content.ContextCompat; import androidx.recyclerview.widget.LinearLayoutManager; import androidx.recyclerview.widget.RecyclerView;
+          import com.google.android.material.floatingactionbutton.FloatingActionButton;
+          import java.io.File; import java.io.FileOutputStream; import java.io.InputStream; import java.util.ArrayList; import java.util.HashSet;
+
+          public class VaultActivity extends AppCompatActivity {
+              private VaultManager vault; private PrefsManager prefs; private View pinArea, vaultContentArea; private TextView tvVaultTitle, tvPinPrompt, tvVaultEmpty, btnForgotPin;
+              private final TextView[] boxes = new TextView[4]; private RecyclerView recycler; private Button btnConfirmEncrypt; private FloatingActionButton fabAdd;
+              private String pinMode = "unlock", firstPin = "", entered = ""; private boolean unlocked = false, inPickerFolders = false; private FolderItem openPickerFolder = null;
+              private final ArrayList<VideoItem> vaultVideos = new ArrayList<>(); private final HashSet<String> pickedPaths = new HashSet<>();
+
+              @Override protected void onCreate(Bundle b) {
+                  super.onCreate(b); setContentView(R.layout.activity_vault); vault = new VaultManager(this); prefs = new PrefsManager(this);
+                  pinArea = findViewById(R.id.pinArea); vaultContentArea = findViewById(R.id.vaultContentArea); tvVaultTitle = findViewById(R.id.tvVaultTitle);
+                  tvPinPrompt = findViewById(R.id.tvPinPrompt); tvVaultEmpty = findViewById(R.id.tvVaultEmpty); btnForgotPin = findViewById(R.id.btnForgotPin);
+                  boxes[0] = findViewById(R.id.pinBox1); boxes[1] = findViewById(R.id.pinBox2); boxes[2] = findViewById(R.id.pinBox3); boxes[3] = findViewById(R.id.pinBox4);
+                  recycler = findViewById(R.id.vaultRecycler); recycler.setLayoutManager(new LinearLayoutManager(this)); btnConfirmEncrypt = findViewById(R.id.btnConfirmEncrypt); fabAdd = findViewById(R.id.fabVaultAdd);
+                  findViewById(R.id.btnVaultBack).setOnClickListener(v -> onBackPressed());
+                  findViewById(R.id.btnVaultInfo).setOnClickListener(v -> new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert).setTitle("Private Folder").setMessage("Videos here are encrypted with AES-256 and hidden from all gallery apps.").setPositiveButton("OK", null).show());
+                  btnForgotPin.setOnClickListener(v -> new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert).setTitle("Reset PIN").setMessage("Verify with biometrics to set a new PIN.").setPositiveButton("Use Biometric", (d, w) -> tryBiometric(true)).setNegativeButton("Cancel", null).show());
+                  fabAdd.setOnClickListener(v -> {
+                      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && !Environment.isExternalStorageManager()) {
+                          new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert).setTitle("Enable Instant Locking").setMessage("Grant All Files Access for instant locking.")
+                              .setPositiveButton("Allow", (d, w) -> startActivity(new Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, Uri.parse("package:" + getPackageName()))))
+                              .setNegativeButton("Skip", (d, w) -> { inPickerFolders = true; openPickerFolder = null; pickedPaths.clear(); renderVaultView(); }).show();
+                      } else { inPickerFolders = true; openPickerFolder = null; pickedPaths.clear(); renderVaultView(); }
+                  });
+                  btnConfirmEncrypt.setOnClickListener(v -> encryptSelected()); buildKeypad();
+                  if (!vault.hasPin()) { pinMode = "create"; tvPinPrompt.setText("Create PIN"); btnForgotPin.setVisibility(View.GONE); } else { pinMode = "unlock"; tvPinPrompt.setText("Enter PIN"); tryBiometric(false); }
+              }
+              private void tryBiometric(boolean resetOnAuth) {
+                  try {
+                      if (BiometricManager.from(this).canAuthenticate(BiometricManager.Authenticators.BIOMETRIC_WEAK) != BiometricManager.BIOMETRIC_SUCCESS) return;
+                      new BiometricPrompt(this, ContextCompat.getMainExecutor(this), new BiometricPrompt.AuthenticationCallback() { @Override public void onAuthenticationSucceeded(@NonNull BiometricPrompt.AuthenticationResult r) { if (resetOnAuth) { pinMode = "create"; entered = ""; updateBoxes(); tvPinPrompt.setText("Create New PIN"); } else unlockSuccess(); } }).authenticate(new BiometricPrompt.PromptInfo.Builder().setTitle("Private Folder").setNegativeButtonText("Use PIN").build());
+                  } catch (Exception ignored) {}
+              }
+              private void buildKeypad() {
+                  LinearLayout kp = findViewById(R.id.pinKeypad); float d = getResources().getDisplayMetrics().density; String[][] keys = {{"1","2","3"},{"4","5","6"},{"7","8","9"},{"C","0","⌫"}};
+                  for (String[] row : keys) {
+                      LinearLayout r = new LinearLayout(this);
+                      for (String k : row) { TextView t = new TextView(this); t.setText(k); t.setTextSize(20); t.setTextColor(Color.WHITE); t.setTypeface(Typeface.DEFAULT_BOLD); t.setGravity(Gravity.CENTER); GradientDrawable gd = new GradientDrawable(); gd.setColor(0xFF181A20); gd.setCornerRadius(12 * d); t.setBackground(gd); LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, (int)(50 * d), 1f); lp.setMargins((int)(5 * d), (int)(4 * d), (int)(5 * d), (int)(4 * d)); t.setOnClickListener(v -> onKey(k)); r.addView(t, lp); }
+                      kp.addView(r);
+                  }
+              }
+              private void onKey(String k) {
+                  if (k.equals("C")) entered = ""; else if (k.equals("⌫")) { if (!entered.isEmpty()) entered = entered.substring(0, entered.length() - 1); } else if (entered.length() < 4) entered += k;
+                  updateBoxes();
+                  if (entered.length() == 4) {
+                      if (pinMode.equals("create")) { firstPin = entered; entered = ""; pinMode = "confirm"; tvPinPrompt.setText("Confirm PIN"); updateBoxes(); }
+                      else if (pinMode.equals("confirm")) { if (firstPin.equals(entered)) { vault.setPin(firstPin); unlockSuccess(); } else { Toast.makeText(this, "PINs do not match", Toast.LENGTH_SHORT).show(); entered = ""; pinMode = "create"; tvPinPrompt.setText("Create PIN"); updateBoxes(); } }
+                      else { if (vault.verifyPin(entered)) unlockSuccess(); else { Toast.makeText(this, "Wrong PIN", Toast.LENGTH_SHORT).show(); entered = ""; updateBoxes(); } }
+                  }
+              }
+              private void updateBoxes() { for (int i = 0; i < 4; i++) boxes[i].setText(i < entered.length() ? "●" : ""); }
+              private void unlockSuccess() { unlocked = true; pinArea.setVisibility(View.GONE); vaultContentArea.setVisibility(View.VISIBLE); renderVaultView(); }
+              private void renderVaultView() {
+                  if (inPickerFolders) {
+                      fabAdd.setVisibility(View.GONE);
+                      if (openPickerFolder == null) {
+                          tvVaultTitle.setText("Select Folder"); btnConfirmEncrypt.setVisibility(View.GONE); ArrayList<FolderItem> folders = MainActivity.getCachedFolders(this);
+                          tvVaultEmpty.setVisibility(folders.isEmpty() ? View.VISIBLE : View.GONE);
+                          recycler.setAdapter(new FolderAdapter(folders, prefs, new FolderAdapter.OnFolderClick() { @Override public void onClick(FolderItem f) { openPickerFolder = f; renderVaultView(); } @Override public void onMore(FolderItem f) {} }));
+                      } else {
+                          tvVaultTitle.setText(openPickerFolder.name); tvVaultEmpty.setVisibility(openPickerFolder.videos.isEmpty() ? View.VISIBLE : View.GONE);
+                          btnConfirmEncrypt.setVisibility(View.VISIBLE); btnConfirmEncrypt.setText("Encrypt Selected (" + pickedPaths.size() + ")");
+                          recycler.setAdapter(new VideoAdapter(openPickerFolder.videos, pickedPaths, prefs, true, new VideoAdapter.OnVideoAction() { @Override public void onPlay(int pos) {} @Override public void onMore(VideoItem item) {} @Override public void onToggleSelect(VideoItem item) { if (pickedPaths.contains(item.path)) pickedPaths.remove(item.path); else pickedPaths.add(item.path); btnConfirmEncrypt.setText("Encrypt Selected (" + pickedPaths.size() + ")"); if (recycler.getAdapter() != null) recycler.getAdapter().notifyDataSetChanged(); } }));
+                      }
+                      return;
+                  }
+                  tvVaultTitle.setText("Private Folder"); btnConfirmEncrypt.setVisibility(View.GONE); fabAdd.setVisibility(View.VISIBLE);
+                  vaultVideos.clear(); vaultVideos.addAll(vault.getVaultVideos()); tvVaultEmpty.setVisibility(vaultVideos.isEmpty() ? View.VISIBLE : View.GONE);
+                  recycler.setAdapter(new VideoAdapter(vaultVideos, new HashSet<>(), prefs, false, new VideoAdapter.OnVideoAction() {
+                      @Override public void onPlay(int pos) { PlaylistHolder.currentList = new ArrayList<>(vaultVideos); PlaylistHolder.currentIndex = pos; PlaylistHolder.startInBg = false; startActivity(new Intent(VaultActivity.this, PlayerActivity.class)); }
+                      @Override public void onMore(VideoItem item) {
+                          PopupMenu pm = new PopupMenu(VaultActivity.this, recycler); pm.getMenu().add(0, 1, 0, "Unlock & Restore"); pm.getMenu().add(0, 2, 1, "Delete Permanently");
+                          pm.setOnMenuItemClickListener(m -> { if (m.getItemId() == 1) { ProgressDialog pd = ProgressDialog.show(VaultActivity.this, "Unlocking", "Restoring...", true, false); new Thread(() -> { vault.restoreFromVault(item); runOnUiThread(() -> { pd.dismiss(); MainActivity.markLibraryDirty(); renderVaultView(); }); }).start(); } else { vault.deleteVaultItem(item); renderVaultView(); } return true; }); pm.show();
+                      }
+                      @Override public void onToggleSelect(VideoItem item) {}
+                  }));
+              }
+              private void encryptSelected() {
+                  if (pickedPaths.isEmpty() || openPickerFolder == null) { Toast.makeText(this, "Select videos first", Toast.LENGTH_SHORT).show(); return; }
+                  ArrayList<VideoItem> targets = new ArrayList<>(); for (VideoItem v : openPickerFolder.videos) if (pickedPaths.contains(v.path)) targets.add(v);
+                  ProgressDialog pd = ProgressDialog.show(this, "Locking", "Securing videos...", true, false);
+                  new Thread(() -> {
+                      ArrayList<Uri> delUris = new ArrayList<>(); int ok = 0;
+                      for (VideoItem item : targets) {
+                          if (vault.encryptIntoVault(item)) { ok++; continue; }
+                          if (item.id != null) { File tmp = null; try { Uri uri = ContentUris.withAppendedId(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, Long.parseLong(item.id)); tmp = new File(getCacheDir(), "vtmp_" + System.nanoTime()); try (InputStream in = getContentResolver().openInputStream(uri); FileOutputStream out = new FileOutputStream(tmp)) { if (in != null) { byte[] b = new byte[262144]; int n; while ((n = in.read(b)) != -1) out.write(b, 0, n); } } if (vault.encryptImportedFile(item, tmp)) { ok++; delUris.add(uri); } } catch (Exception ignored) {} finally { if (tmp != null) tmp.delete(); } }
+                      }
+                      int finalOk = ok;
+                      runOnUiThread(() -> {
+                          if (isFinishing() || isDestroyed()) return; pd.dismiss(); pickedPaths.clear(); inPickerFolders = false; openPickerFolder = null; MainActivity.markLibraryDirty();
+                          if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && !delUris.isEmpty()) try { startIntentSenderForResult(MediaStore.createDeleteRequest(getContentResolver(), delUris).getIntentSender(), 420, null, 0, 0, 0); } catch (Exception ignored) {}
+                          Toast.makeText(this, finalOk + " video(s) locked", Toast.LENGTH_SHORT).show(); renderVaultView();
+                      });
+                  }).start();
+              }
+              @Override public void onBackPressed() { if (unlocked && inPickerFolders) { if (openPickerFolder != null) { openPickerFolder = null; pickedPaths.clear(); renderVaultView(); } else { inPickerFolders = false; renderVaultView(); } } else super.onBackPressed(); }
+          }
+          EOF
+
+          cat << 'EOF' > app/src/main/java/com/nexaplay/video/SettingsActivity.java
+          package com.nexaplay.video;
+          import android.app.AlertDialog; import android.graphics.Color; import android.os.Bundle; import android.text.Editable; import android.text.TextWatcher; import android.view.View; import android.widget.EditText; import android.widget.LinearLayout; import android.widget.Switch; import android.widget.TextView; import android.widget.Toast;
+          import androidx.appcompat.app.AppCompatActivity;
+          import java.util.ArrayList;
+
+          public class SettingsActivity extends AppCompatActivity {
+              private PrefsManager prefs; private LinearLayout container; private final ArrayList<View> rows = new ArrayList<>();
+              @Override protected void onCreate(Bundle savedInstanceState) {
+                  super.onCreate(savedInstanceState); setContentView(R.layout.activity_settings); prefs = new PrefsManager(this); container = findViewById(R.id.settingsContainer);
+                  findViewById(R.id.btnSettingsBack).setOnClickListener(v -> finish());
+                  findViewById(R.id.btnResetSettings).setOnClickListener(v -> new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert).setTitle("Reset Settings").setMessage("Restore defaults?").setPositiveButton("Reset", (d, w) -> { prefs.resetAll(); buildRows(); Toast.makeText(this, "Reset complete", Toast.LENGTH_SHORT).show(); }).setNegativeButton("Cancel", null).show());
+                  ((EditText) findViewById(R.id.etSearchSettings)).addTextChangedListener(new TextWatcher() { @Override public void beforeTextChanged(CharSequence s, int a, int b, int c) {} @Override public void onTextChanged(CharSequence s, int a, int b, int c) { String q = s.toString().toLowerCase(); for (View r : rows) { String tag = r.getTag() != null ? r.getTag().toString().toLowerCase() : ""; r.setVisibility(q.isEmpty() || tag.contains(q) ? View.VISIBLE : View.GONE); } } @Override public void afterTextChanged(Editable s) {} });
+                  buildRows();
+              }
+              private void buildRows() {
+                  container.removeAllViews(); rows.clear();
+                  addH("General");
+                  addC("Theme", new String[]{"System", "Light", "Dark (Default)"}, prefs.getThemeMode(), i -> prefs.setThemeMode(i));
+                  addI("App Version", "Nexa Player v3.0 (LibVLC Fast-Seek)");
+                  addA("View Last Crash Log", "Check diagnostic log", () -> new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert).setTitle("Last Crash Log").setMessage(prefs.getLastCrash()).setPositiveButton("OK", null).show());
+                  addH("Player & Gestures");
+                  addC("Default Orientation", new String[]{"Auto (Match Video)", "Landscape", "Portrait", "System Sensor"}, prefs.getOrientationMode(), i -> prefs.raw().edit().putInt("orient_mode", i).apply());
+                  addC("Volume Swipe Side", new String[]{"Left Side", "Right Side"}, prefs.getVolumeSide(), i -> { prefs.raw().edit().putInt("vol_side", i).putInt("bright_side", i == 0 ? 1 : 0).apply(); buildRows(); });
+                  addC("Brightness Swipe Side", new String[]{"Left Side", "Right Side"}, prefs.getBrightSide(), i -> { prefs.raw().edit().putInt("bright_side", i).putInt("vol_side", i == 0 ? 1 : 0).apply(); buildRows(); });
+                  addC("Volume / Brightness Sensitivity", new String[]{"Normal (1x)", "High (2.5x)", "Ultra (3.5x)"}, prefs.getVerticalSensitivity() < 1.5f ? 0 : prefs.getVerticalSensitivity() > 3.0f ? 2 : 1, i -> prefs.raw().edit().putFloat("v_sens", new float[]{1.0f, 2.5f, 3.5f}[i]).apply());
+                  addS("Resume Playback", "Continue from last position", prefs.isResumeEnabled(), v -> prefs.raw().edit().putBoolean("resume_play", v).apply());
+                  addS("Automatic Next Video", "Play next item when finished", prefs.isAutoNext(), v -> prefs.raw().edit().putBoolean("auto_next", v).apply());
+                  addC("Double-Tap Seek Interval", new String[]{"5s", "10s", "15s", "20s", "30s", "60s"}, idx(new int[]{5,10,15,20,30,60}, prefs.getSeekSec()), i -> prefs.raw().edit().putInt("seek_sec", new int[]{5,10,15,20,30,60}[i]).apply());
+                  addC("Swipe Seek Span", new String[]{"60s", "120s", "180s", "300s", "600s"}, idx(new int[]{60,120,180,300,600}, prefs.getSwipeSeekSpanSec()), i -> prefs.raw().edit().putInt("swipe_span_sec", new int[]{60,120,180,300,600}[i]).apply());
+                  addC("Auto-Hide Controls", new String[]{"2s", "4s", "6s", "10s"}, idx(new int[]{2000,4000,6000,10000}, prefs.getAutoHideMs()), i -> prefs.raw().edit().putInt("autohide_ms", new int[]{2000,4000,6000,10000}[i]).apply());
+                  addS("Tap Show/Hide Controls", "Single tap overlay", prefs.isGestureTap(), v -> prefs.raw().edit().putBoolean("g_tap", v).apply());
+                  addS("Double-Tap Seek/Play", "Left/Center/Right actions", prefs.isGestureDblTap(), v -> prefs.raw().edit().putBoolean("g_dbl", v).apply());
+                  addS("Horizontal Swipe Seek", "Drag left/right to seek", prefs.isGestureSwipeSeek(), v -> prefs.raw().edit().putBoolean("g_seek", v).apply());
+                  addS("Brightness Swipe", "Vertical brightness gesture", prefs.isGestureBright(), v -> prefs.raw().edit().putBoolean("g_bright", v).apply());
+                  addS("Volume Swipe", "Vertical volume gesture", prefs.isGestureVol(), v -> prefs.raw().edit().putBoolean("g_vol", v).apply());
+                  addS("Pinch to Zoom", "Scale video size", prefs.isGesturePinch(), v -> prefs.raw().edit().putBoolean("g_pinch", v).apply());
+                  addS("Long-Press Fast Speed", "Hold video for 2X speed", prefs.isGestureLongPress(), v -> prefs.raw().edit().putBoolean("g_long", v).apply());
+                  addH("Decoder & Audio");
+                  addC("Default Decoder", new String[]{"Auto", "HW", "HW+", "SW"}, prefs.getDecoderMode(), i -> prefs.raw().edit().putInt("decoder_mode", i).apply());
+                  addS("Background Audio", "Continue audio when minimized", prefs.isBgAudioDefault(), v -> prefs.raw().edit().putBoolean("bg_audio", v).apply());
+                  addS("Audio Focus", "Pause on other media", prefs.isAudioFocus(), v -> prefs.raw().edit().putBoolean("audio_focus", v).apply());
+                  addS("Mono Audio Output", "Combine stereo channels", prefs.isStereoMono(), v -> prefs.raw().edit().putBoolean("mono_audio", v).apply());
+                  addH("Subtitles & Library");
+                  addS("Auto-Load Subtitles", "Detect .srt/.ass files", prefs.isSubAutoLoad(), v -> prefs.raw().edit().putBoolean("sub_auto", v).apply());
+                  addC("Subtitle Font Size", new String[]{"Small", "Medium", "Large", "Extra Large"}, idx(new int[]{14,20,26,32}, prefs.getSubSize()), i -> prefs.raw().edit().putInt("sub_size", new int[]{14,20,26,32}[i]).apply());
+                  addC("Subtitle Encoding", new String[]{"UTF-8", "ISO-8859-1", "Windows-1256"}, 0, i -> prefs.raw().edit().putString("sub_enc", new String[]{"UTF-8","ISO-8859-1","Windows-1256"}[i]).apply());
+                  addS("Show Hidden Files", "Include dot-prefixed folders", prefs.isShowHidden(), v -> { prefs.raw().edit().putBoolean("show_hidden", v).apply(); MainActivity.markLibraryDirty(); });
+                  addS("Show File Extensions", "Display .mp4 / .mkv", prefs.isShowExt(), v -> prefs.raw().edit().putBoolean("show_ext", v).apply());
+                  addA("Unhide All Hidden Folders", "Restore hidden folders", () -> { prefs.clearExcludedFolders(); MainActivity.markLibraryDirty(); Toast.makeText(this, "Hidden folders restored", Toast.LENGTH_SHORT).show(); });
+              }
+              private int idx(int[] a, int v) { for (int i = 0; i < a.length; i++) if (a[i] == v) return i; return 0; }
+              private void addH(String t) { TextView tv = new TextView(this); tv.setText(t); tv.setTextColor(0xFF3B82F6); tv.setTextSize(12); tv.setPadding(12, 22, 12, 8); tv.setTag(t); container.addView(tv); rows.add(tv); }
+              private LinearLayout card() { LinearLayout r = new LinearLayout(this); r.setBackgroundResource(R.drawable.bg_card_dark); LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2); lp.setMargins(0, 4, 0, 4); r.setLayoutParams(lp); r.setPadding(28, 18, 28, 18); return r; }
+              private void addS(String t, String s, boolean def, java.util.function.Consumer<Boolean> cb) { LinearLayout r = card(); r.setOrientation(LinearLayout.HORIZONTAL); LinearLayout c = new LinearLayout(this); c.setOrientation(LinearLayout.VERTICAL); c.setLayoutParams(new LinearLayout.LayoutParams(0, -2, 1f)); TextView t1 = new TextView(this); t1.setText(t); t1.setTextColor(Color.WHITE); t1.setTextSize(14); TextView t2 = new TextView(this); t2.setText(s); t2.setTextColor(0xFF8E959E); t2.setTextSize(11.5f); c.addView(t1); c.addView(t2); Switch sw = new Switch(this); sw.setChecked(def); sw.setOnCheckedChangeListener((b, chk) -> cb.accept(chk)); r.addView(c); r.addView(sw); r.setTag(t + " " + s); container.addView(r); rows.add(r); }
+              private void addC(String t, String[] o, int cur, java.util.function.IntConsumer cb) { LinearLayout r = card(); r.setOrientation(LinearLayout.VERTICAL); TextView t1 = new TextView(this); t1.setText(t); t1.setTextColor(Color.WHITE); t1.setTextSize(14); TextView t2 = new TextView(this); t2.setText(o[Math.max(0, Math.min(cur, o.length - 1))]); t2.setTextColor(0xFF3B82F6); t2.setTextSize(11.5f); r.addView(t1); r.addView(t2); r.setTag(t); r.setOnClickListener(v -> new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert).setTitle(t).setItems(o, (d, w) -> { t2.setText(o[w]); cb.accept(w); }).show()); container.addView(r); rows.add(r); }
+              private void addA(String t, String s, Runnable a) { LinearLayout r = card(); r.setOrientation(LinearLayout.VERTICAL); TextView t1 = new TextView(this); t1.setText(t); t1.setTextColor(Color.WHITE); t1.setTextSize(14); TextView t2 = new TextView(this); t2.setText(s); t2.setTextColor(0xFF3B82F6); t2.setTextSize(11.5f); r.addView(t1); r.addView(t2); r.setTag(t + " " + s); r.setOnClickListener(v -> a.run()); container.addView(r); rows.add(r); }
+              private void addI(String t, String s) { LinearLayout r = card(); r.setOrientation(LinearLayout.VERTICAL); TextView t1 = new TextView(this); t1.setText(t); t1.setTextColor(Color.WHITE); t1.setTextSize(14); TextView t2 = new TextView(this); t2.setText(s); t2.setTextColor(0xFF8E959E); t2.setTextSize(11.5f); r.addView(t1); r.addView(t2); r.setTag(t + " " + s); container.addView(r); rows.add(r); }
+          }
+          EOF
+
+          cat << 'EOF' > app/src/main/java/com/nexaplay/video/MainActivity.java
+          package com.nexaplay.video;
+          import android.Manifest; import android.app.AlertDialog; import android.app.ProgressDialog; import android.content.ContentUris; import android.content.Context; import android.content.Intent; import android.content.pm.PackageManager; import android.database.Cursor; import android.graphics.Color; import android.net.Uri; import android.os.Build; import android.os.Bundle; import android.os.Environment; import android.os.Handler; import android.os.Looper; import android.provider.MediaStore; import android.provider.Settings; import android.view.View; import android.view.inputmethod.InputMethodManager; import android.widget.EditText; import android.widget.ImageView; import android.widget.LinearLayout; import android.widget.PopupMenu; import android.widget.RadioGroup; import android.widget.TextView; import android.widget.Toast;
+          import androidx.annotation.NonNull; import androidx.appcompat.app.AppCompatActivity; import androidx.appcompat.app.AppCompatDelegate; import androidx.appcompat.widget.SearchView; import androidx.core.app.ActivityCompat; import androidx.core.content.ContextCompat; import androidx.recyclerview.widget.GridLayoutManager; import androidx.recyclerview.widget.LinearLayoutManager; import androidx.recyclerview.widget.RecyclerView;
+          import com.google.android.material.bottomsheet.BottomSheetDialog;
+          import org.json.JSONArray; import org.json.JSONObject;
+          import java.io.File; import java.io.FileInputStream; import java.io.FileOutputStream; import java.util.ArrayList; import java.util.Collections; import java.util.HashSet; import java.util.LinkedHashMap; import java.util.Set; import java.util.concurrent.ExecutorService; import java.util.concurrent.Executors;
+
+          public class MainActivity extends AppCompatActivity {
+              private RecyclerView recyclerView; private TextView tvTopTitle, tvEmpty, tvSelectedCount, tvAllFoldersDrop, tvResumeTitle, tvNavVideo, tvNavSettings;
+              private ImageView btnBackMain, ivBrandLogo, btnViewToggle, ivNavVideo, ivNavSettings; private SearchView searchView;
+              private LinearLayout multiSelectBar, settingsTabPanel, fabResumePill; private View chipBar, subFilterBar;
+              private PrefsManager prefs; private VaultManager vaultManager;
+              private final ExecutorService scanExec = Executors.newSingleThreadExecutor(); private final Handler mainHandler = new Handler(Looper.getMainLooper());
+              private volatile boolean scanRunning = false; private boolean searchHasText = false, sortAsc = true;
+              private static volatile boolean libraryLoaded = false;
+              private static final ArrayList<FolderItem> cachedFolders = new ArrayList<>(); private static final ArrayList<VideoItem> cachedVideos = new ArrayList<>();
+              private final ArrayList<FolderItem> allFolders = new ArrayList<>(), filteredFolders = new ArrayList<>();
+              private final ArrayList<VideoItem> allVideos = new ArrayList<>(), currentVideos = new ArrayList<>(), filteredVideos = new ArrayList<>();
+              private final HashSet<String> selectedPaths = new HashSet<>();
+              private FolderItem openFolder = null; private int category = 0, navMode = 0, sortMode = 0; private String activePlaylist = null;
+
+              public static ArrayList<FolderItem> getCachedFolders(Context ctx) { synchronized (cachedFolders) { if (cachedFolders.isEmpty()) loadCacheFromDisk(ctx); return new ArrayList<>(cachedFolders); } }
+              public static void markLibraryDirty() { libraryLoaded = false; }
+
+              @Override protected void onCreate(Bundle savedInstanceState) {
+                  prefs = new PrefsManager(this); sortMode = prefs.getSortMode(); sortAsc = prefs.isSortAsc();
+                  int m = prefs.getThemeMode(); AppCompatDelegate.setDefaultNightMode(m == 1 ? AppCompatDelegate.MODE_NIGHT_NO : m == 2 ? AppCompatDelegate.MODE_NIGHT_YES : AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM);
+                  super.onCreate(savedInstanceState); setContentView(R.layout.activity_main); vaultManager = new VaultManager(this);
+                  recyclerView = findViewById(R.id.recyclerView); tvTopTitle = findViewById(R.id.tvTopTitle); tvEmpty = findViewById(R.id.tvEmpty);
+                  tvSelectedCount = findViewById(R.id.tvSelectedCount); btnBackMain = findViewById(R.id.btnBackMain); ivBrandLogo = findViewById(R.id.ivBrandLogo);
+                  searchView = findViewById(R.id.searchView); multiSelectBar = findViewById(R.id.multiSelectBar); settingsTabPanel = findViewById(R.id.settingsTabPanel);
+                  chipBar = findViewById(R.id.chipBar); subFilterBar = findViewById(R.id.subFilterBar); tvAllFoldersDrop = findViewById(R.id.tvAllFoldersDrop);
+                  btnViewToggle = findViewById(R.id.btnViewToggle); fabResumePill = findViewById(R.id.fabResumePill); tvResumeTitle = findViewById(R.id.tvResumeTitle);
+                  ivNavVideo = findViewById(R.id.ivNavVideo); ivNavSettings = findViewById(R.id.ivNavSettings); tvNavVideo = findViewById(R.id.tvNavVideo); tvNavSettings = findViewById(R.id.tvNavSettings);
+
+                  btnBackMain.setOnClickListener(v -> { closeSearch(); openFolder = null; category = 0; renderLocal(); });
+                  btnViewToggle.setOnClickListener(v -> { prefs.setGridView(!prefs.isGridView()); updateLayoutManager(); if (recyclerView.getAdapter() != null) recyclerView.getAdapter().notifyDataSetChanged(); });
+                  findViewById(R.id.btnSort).setOnClickListener(v -> showSortSheet());
+                  findViewById(R.id.btnSearch).setOnClickListener(v -> { if (searchView.getVisibility() == View.VISIBLE) closeSearch(); else { searchHasText = false; searchView.setVisibility(View.VISIBLE); searchView.setIconified(false); searchView.requestFocus(); } });
+                  findViewById(R.id.btnTopMore).setOnClickListener(this::showTopMoreMenu);
+                  tvAllFoldersDrop.setOnClickListener(v -> { PopupMenu pm = new PopupMenu(this, v); pm.getMenu().add(0, 0, 0, "All folders"); pm.getMenu().add(0, 1, 1, "All videos"); pm.setOnMenuItemClickListener(mi -> { category = mi.getItemId(); openFolder = null; renderLocal(); return true; }); pm.show(); });
+                  findViewById(R.id.chipRecent).setOnClickListener(v -> { closeSearch(); category = 2; openFolder = null; renderLocal(); });
+                  findViewById(R.id.chipPrivate).setOnClickListener(v -> startActivity(new Intent(this, VaultActivity.class)));
+                  findViewById(R.id.chipFavs).setOnClickListener(v -> { closeSearch(); category = 3; openFolder = null; renderLocal(); });
+                  findViewById(R.id.chipPlaylist).setOnClickListener(v -> openPlaylistPicker());
+                  findViewById(R.id.btnTabVault).setOnClickListener(v -> startActivity(new Intent(this, VaultActivity.class)));
+                  findViewById(R.id.btnTabSettings).setOnClickListener(v -> startActivity(new Intent(this, SettingsActivity.class)));
+                  searchView.setOnQueryTextListener(new SearchView.OnQueryTextListener() { @Override public boolean onQueryTextSubmit(String q) { filterList(q); return true; } @Override public boolean onQueryTextChange(String q) { if (q != null && !q.isEmpty()) { searchHasText = true; filterList(q); } else { filterList(""); if (searchHasText) closeSearch(); } return true; } });
+                  searchView.setOnCloseListener(() -> { closeSearch(); return true; });
+                  setupMultiSelect(); fabResumePill.setOnClickListener(v -> resumeLast());
+                  findViewById(R.id.navVideoTab).setOnClickListener(v -> { navMode = 0; renderLocal(); });
+                  findViewById(R.id.navSettingsTab).setOnClickListener(v -> { closeSearch(); showSettingsTab(); });
+                  updateLayoutManager(); if (!libraryLoaded) loadCacheFromDisk(this);
+                  if (libraryLoaded) { synchronized (cachedFolders) { allFolders.addAll(cachedFolders); allVideos.addAll(cachedVideos); } renderLocal(); if (hasPerm()) loadVideos(true); } else checkPerms();
+              }
+              private void showTopMoreMenu(View v) {
+                  PopupMenu pm = new PopupMenu(this, v); pm.getMenu().add(0, 1, 0, "Select"); pm.getMenu().add(0, 2, 1, "Refresh"); pm.getMenu().add(0, 3, 2, "Network Stream");
+                  pm.setOnMenuItemClickListener(m -> {
+                      if (m.getItemId() == 1) { if (openFolder == null && category == 0) { category = 1; renderLocal(); } if (!filteredVideos.isEmpty()) { selectedPaths.add(filteredVideos.get(0).path); updateBatchBar(); } }
+                      else if (m.getItemId() == 2) { markLibraryDirty(); loadVideos(false); } else if (m.getItemId() == 3) promptNetworkUrl();
+                      return true;
+                  }); pm.show();
+              }
+              private void openPlaylistPicker() {
+                  ArrayList<String> names = prefs.getPlaylistNames(); if (names.isEmpty()) { Toast.makeText(this, "No playlists yet", Toast.LENGTH_SHORT).show(); return; }
+                  new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert).setTitle("My Playlists").setItems(names.toArray(new String[0]), (d, w) -> { activePlaylist = names.get(w); category = 4; openFolder = null; renderLocal(); }).show();
+              }
+              private void closeSearch() { searchHasText = false; searchView.setQuery("", false); searchView.clearFocus(); searchView.setVisibility(View.GONE); InputMethodManager imm = (InputMethodManager) getSystemService(INPUT_METHOD_SERVICE); if (imm != null) imm.hideSoftInputFromWindow(searchView.getWindowToken(), 0); filterList(""); }
+              @Override protected void onResume() { super.onResume(); tvResumeTitle.setText(prefs.getLastTitle()); if (hasPerm() && !libraryLoaded) loadVideos(false); else if (recyclerView.getAdapter() != null) recyclerView.getAdapter().notifyDataSetChanged(); }
+              @Override protected void onDestroy() { super.onDestroy(); scanExec.shutdownNow(); }
+              private void updateLayoutManager() { boolean g = prefs.isGridView(); recyclerView.setLayoutManager(g ? new GridLayoutManager(this, 2) : new LinearLayoutManager(this)); btnViewToggle.setImageResource(g ? R.drawable.ic_grid : R.drawable.ic_list); }
+              private boolean hasPerm() {
+                  if (Build.VERSION.SDK_INT >= 34) return ContextCompat.checkSelfPermission(this, Manifest.permission.READ_MEDIA_VIDEO) == PackageManager.PERMISSION_GRANTED || ContextCompat.checkSelfPermission(this, Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED) == PackageManager.PERMISSION_GRANTED;
+                  if (Build.VERSION.SDK_INT >= 33) return ContextCompat.checkSelfPermission(this, Manifest.permission.READ_MEDIA_VIDEO) == PackageManager.PERMISSION_GRANTED;
+                  return ContextCompat.checkSelfPermission(this, Manifest.permission.READ_EXTERNAL_STORAGE) == PackageManager.PERMISSION_GRANTED;
+              }
+              private void checkPerms() { if (!hasPerm()) ActivityCompat.requestPermissions(this, Build.VERSION.SDK_INT >= 34 ? new String[]{Manifest.permission.READ_MEDIA_VIDEO, Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED} : Build.VERSION.SDK_INT >= 33 ? new String[]{Manifest.permission.READ_MEDIA_VIDEO} : new String[]{Manifest.permission.READ_EXTERNAL_STORAGE}, 101); else loadVideos(false); }
+              @Override public void onRequestPermissionsResult(int rc, @NonNull String[] p, @NonNull int[] r) { super.onRequestPermissionsResult(rc, p, r); if (hasPerm()) loadVideos(false); }
+
+              private void loadVideos(boolean silent) {
+                  if (scanRunning || isFinishing()) return; scanRunning = true; if (!silent && !libraryLoaded) { tvEmpty.setText("Scanning videos..."); tvEmpty.setVisibility(View.VISIBLE); }
+                  scanExec.execute(() -> {
+                      ArrayList<VideoItem> scannedV = new ArrayList<>(); LinkedHashMap<String, FolderItem> map = new LinkedHashMap<>();
+                      Set<String> excluded = prefs.getExcludedFolders(); boolean showHidden = prefs.isShowHidden();
+                      String[] proj = {MediaStore.Video.Media._ID, MediaStore.Video.Media.DISPLAY_NAME, MediaStore.Video.Media.DATA, MediaStore.Video.Media.DURATION, MediaStore.Video.Media.SIZE, MediaStore.Video.Media.DATE_ADDED, MediaStore.Video.Media.BUCKET_DISPLAY_NAME, MediaStore.Video.Media.WIDTH, MediaStore.Video.Media.HEIGHT};
+                      try (Cursor c = getContentResolver().query(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, proj, null, null, MediaStore.Video.Media.DATE_ADDED + " DESC")) {
+                          if (c != null) while (c.moveToNext()) {
+                              String path = c.getString(2); if (path == null) continue; File f = new File(path); String fn = c.getString(6) != null ? c.getString(6) : "Storage";
+                              if (excluded.contains(fn) || (!showHidden && (fn.startsWith(".") || f.getName().startsWith(".")))) continue;
+                              VideoItem v = new VideoItem(); v.id = c.getString(0); v.title = c.getString(1) != null ? c.getString(1) : f.getName(); v.path = path; v.duration = c.getLong(3); v.size = c.getLong(4); v.dateAdded = c.getLong(5); v.folderName = fn; v.width = c.getInt(7); v.height = c.getInt(8);
+                              String base = path.contains(".") ? path.substring(0, path.lastIndexOf('.')) : path; v.hasSrt = new File(base + ".srt").exists() || new File(base + ".ass").exists();
+                              scannedV.add(v); FolderItem fi = map.get(fn); if (fi == null) { fi = new FolderItem(fn); map.put(fn, fi); } fi.videos.add(v);
+                          }
+                      } catch (Exception ignored) {}
+                      ArrayList<FolderItem> scannedF = new ArrayList<>(map.values()); saveCacheToDisk(this, scannedV); boolean changed = scannedV.size() != allVideos.size();
+                      mainHandler.post(() -> {
+                          scanRunning = false; if (isFinishing() || isDestroyed()) return;
+                          if (!silent || changed || !libraryLoaded) { allVideos.clear(); allVideos.addAll(scannedV); allFolders.clear(); allFolders.addAll(scannedF); synchronized (cachedFolders) { cachedVideos.clear(); cachedVideos.addAll(scannedV); cachedFolders.clear(); cachedFolders.addAll(scannedF); } libraryLoaded = true; if (navMode == 0) renderLocal(); }
+                      });
+                  });
+              }
+              private static void saveCacheToDisk(Context ctx, ArrayList<VideoItem> list) { try { JSONArray arr = new JSONArray(); for (VideoItem v : list) { JSONObject o = new JSONObject(); o.put("id", v.id); o.put("t", v.title); o.put("p", v.path); o.put("f", v.folderName); o.put("d", v.duration); o.put("s", v.size); o.put("da", v.dateAdded); o.put("w", v.width); o.put("h", v.height); o.put("srt", v.hasSrt); arr.put(o); } try (FileOutputStream fos = new FileOutputStream(new File(ctx.getFilesDir(), "library_cache.json"))) { fos.write(arr.toString().getBytes("UTF-8")); } } catch (Exception ignored) {} }
+              private static void loadCacheFromDisk(Context ctx) {
+                  File file = new File(ctx.getFilesDir(), "library_cache.json"); if (!file.isFile()) return;
+                  try (FileInputStream fis = new FileInputStream(file)) {
+                      byte[] data = new byte[(int) file.length()]; int r = 0; while (r < data.length) { int n = fis.read(data, r, data.length - r); if (n < 0) break; r += n; }
+                      JSONArray arr = new JSONArray(new String(data, "UTF-8")); LinkedHashMap<String, FolderItem> map = new LinkedHashMap<>(); ArrayList<VideoItem> list = new ArrayList<>();
+                      for (int i = 0; i < arr.length(); i++) { JSONObject o = arr.getJSONObject(i); VideoItem v = new VideoItem(); v.id = o.optString("id"); v.title = o.optString("t"); v.path = o.optString("p"); v.folderName = o.optString("f"); v.duration = o.optLong("d"); v.size = o.optLong("s"); v.dateAdded = o.optLong("da"); v.width = o.optInt("w"); v.height = o.optInt("h"); v.hasSrt = o.optBoolean("srt"); list.add(v); FolderItem fi = map.get(v.folderName); if (fi == null) { fi = new FolderItem(v.folderName); map.put(v.folderName, fi); } fi.videos.add(v); }
+                      synchronized (cachedFolders) { cachedVideos.clear(); cachedVideos.addAll(list); cachedFolders.clear(); cachedFolders.addAll(map.values()); libraryLoaded = !list.isEmpty(); }
+                  } catch (Exception ignored) {}
+              }
+
+              private void renderLocal() {
+                  navMode = 0; settingsTabPanel.setVisibility(View.GONE); recyclerView.setVisibility(View.VISIBLE);
+                  ivNavVideo.setBackgroundResource(R.drawable.bg_nav_pill); ivNavSettings.setBackgroundResource(0); tvNavVideo.setTextColor(Color.WHITE); tvNavSettings.setTextColor(0xFF9CA3AF);
+                  boolean isHome = (openFolder == null && (category == 0 || category == 1));
+                  chipBar.setVisibility(isHome ? View.VISIBLE : View.GONE); subFilterBar.setVisibility(View.VISIBLE); tvAllFoldersDrop.setVisibility(isHome ? View.VISIBLE : View.GONE);
+                  tvAllFoldersDrop.setText(category == 1 ? "All videos  ▾" : "All folders  ▾"); fabResumePill.setVisibility(View.VISIBLE); tvResumeTitle.setText(prefs.getLastTitle());
+                  findViewById(R.id.btnSearch).setVisibility(View.VISIBLE); updateLayoutManager();
+                  if (openFolder != null) { for (FolderItem f : allFolders) if (f.name.equals(openFolder.name)) { openFolder = f; break; } btnBackMain.setVisibility(View.VISIBLE); ivBrandLogo.setVisibility(View.GONE); tvTopTitle.setText(openFolder.name); tvTopTitle.setTextColor(Color.WHITE); currentVideos.clear(); currentVideos.addAll(openFolder.videos); showVideoList(); return; }
+                  if (category > 1) { btnBackMain.setVisibility(View.VISIBLE); ivBrandLogo.setVisibility(View.GONE); tvTopTitle.setTextColor(Color.WHITE); } else { btnBackMain.setVisibility(View.GONE); ivBrandLogo.setVisibility(View.VISIBLE); tvTopTitle.setText("Player"); tvTopTitle.setTextColor(0xFF3B82F6); ivBrandLogo.setVisibility(View.GONE); }
+                  if (category == 0) { sortFolders(allFolders); filteredFolders.clear(); filteredFolders.addAll(allFolders); attachFolderAdapter(); }
+                  else if (category == 1) { currentVideos.clear(); currentVideos.addAll(allVideos); showVideoList(); }
+                  else if (category == 2) { tvTopTitle.setText("Recently Played"); currentVideos.clear(); for (String hp : prefs.getHistoryPaths()) for (VideoItem v : allVideos) if (v.path.equals(hp)) { currentVideos.add(v); break; } showVideoList(); }
+                  else if (category == 3) { tvTopTitle.setText("Favorites"); currentVideos.clear(); Set<String> favs = prefs.getFavorites(); for (VideoItem v : allVideos) if (favs.contains(v.path)) currentVideos.add(v); showVideoList(); }
+                  else if (category == 4 && activePlaylist != null) { tvTopTitle.setText(activePlaylist); currentVideos.clear(); for (String pp : prefs.getPlaylistPaths(activePlaylist)) for (VideoItem v : allVideos) if (v.path.equals(pp)) { currentVideos.add(v); break; } showVideoList(); }
+              }
+              private void showSettingsTab() {
+                  navMode = 1; settingsTabPanel.setVisibility(View.VISIBLE); chipBar.setVisibility(View.GONE); subFilterBar.setVisibility(View.GONE); searchView.setVisibility(View.GONE);
+                  multiSelectBar.setVisibility(View.GONE); recyclerView.setVisibility(View.GONE); tvEmpty.setVisibility(View.GONE); fabResumePill.setVisibility(View.GONE);
+                  btnBackMain.setVisibility(View.GONE); ivBrandLogo.setVisibility(View.GONE); findViewById(R.id.btnSearch).setVisibility(View.GONE); tvTopTitle.setText("Settings"); tvTopTitle.setTextColor(Color.WHITE);
+                  ivNavVideo.setBackgroundResource(0); ivNavSettings.setBackgroundResource(R.drawable.bg_nav_pill); tvNavVideo.setTextColor(0xFF9CA3AF); tvNavSettings.setTextColor(Color.WHITE);
+              }
+              private void attachFolderAdapter() {
+                  tvEmpty.setText("No videos found"); tvEmpty.setVisibility(filteredFolders.isEmpty() ? View.VISIBLE : View.GONE);
+                  recyclerView.setAdapter(new FolderAdapter(filteredFolders, prefs, new FolderAdapter.OnFolderClick() { @Override public void onClick(FolderItem f) { closeSearch(); openFolder = f; renderLocal(); } @Override public void onMore(FolderItem f) { showFolderSheet(f); } }));
+              }
+              private void showVideoList() { sortVideos(currentVideos); filteredVideos.clear(); filteredVideos.addAll(currentVideos); attachVideoAdapter(); }
+              private void attachVideoAdapter() {
+                  tvEmpty.setText("No videos found"); tvEmpty.setVisibility(filteredVideos.isEmpty() ? View.VISIBLE : View.GONE);
+                  recyclerView.setAdapter(new VideoAdapter(filteredVideos, selectedPaths, prefs, false, new VideoAdapter.OnVideoAction() {
+                      @Override public void onPlay(int pos) { if (pos >= 0 && pos < filteredVideos.size()) playList(filteredVideos, pos, false); }
+                      @Override public void onMore(VideoItem item) { showVideoSheet(item); }
+                      @Override public void onToggleSelect(VideoItem item) { if (selectedPaths.contains(item.path)) selectedPaths.remove(item.path); else selectedPaths.add(item.path); updateBatchBar(); }
+                  }));
+              }
+              private void addSheetRow(LinearLayout c, BottomSheetDialog bs, int icon, String label, Runnable act) {
+                  LinearLayout r = new LinearLayout(this); r.setOrientation(LinearLayout.HORIZONTAL); r.setGravity(android.view.Gravity.CENTER_VERTICAL); r.setPadding(8, 22, 8, 22);
+                  ImageView iv = new ImageView(this); iv.setImageResource(icon); TextView tv = new TextView(this); tv.setText(label); tv.setTextColor(0xFFE5E7EB); tv.setTextSize(15); tv.setPadding(36, 0, 0, 0);
+                  r.addView(iv, new LinearLayout.LayoutParams(58, 58)); r.addView(tv); r.setOnClickListener(v -> { bs.dismiss(); act.run(); }); c.addView(r);
+              }
+              private void showFolderSheet(FolderItem f) {
+                  BottomSheetDialog bs = new BottomSheetDialog(this); View v = getLayoutInflater().inflate(R.layout.sheet_actions, null); bs.setContentView(v);
+                  View sheet = bs.findViewById(com.google.android.material.R.id.design_bottom_sheet); if (sheet != null) sheet.setBackgroundColor(Color.TRANSPARENT);
+                  ((TextView) v.findViewById(R.id.tvSheetTitle)).setText(f.name);
+                  v.findViewById(R.id.btnSheetInfo).setOnClickListener(i -> new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert).setTitle(f.name).setMessage("Videos: " + f.videos.size() + "\nSize: " + (folderSumSize(f) / (1024 * 1024)) + " MB").setPositiveButton("OK", null).show());
+                  LinearLayout c = v.findViewById(R.id.sheetContainer);
+                  addSheetRow(c, bs, R.drawable.ic_vault, "Move to Private Folder", () -> {
+                      if (!vaultManager.hasPin()) { startActivity(new Intent(this, VaultActivity.class)); return; }
+                      ProgressDialog pd = ProgressDialog.show(this, "Locking", "Moving folder...", true, false);
+                      new Thread(() -> { for (VideoItem vi : f.videos) vaultManager.encryptIntoVault(vi); runOnUiThread(() -> { pd.dismiss(); markLibraryDirty(); loadVideos(false); }); }).start();
+                  });
+                  addSheetRow(c, bs, R.drawable.ic_headphone, "Play in background", () -> { if (!f.videos.isEmpty()) playList(f.videos, 0, true); });
+                  addSheetRow(c, bs, R.drawable.ic_playlist, "Add to playlist", () -> promptAddToPlaylist(f.videos));
+                  addSheetRow(c, bs, R.drawable.ic_rename, "Rename", () -> Toast.makeText(this, "Open folder to rename files", Toast.LENGTH_SHORT).show());
+                  addSheetRow(c, bs, R.drawable.ic_hide, "Hide", () -> { prefs.excludeFolder(f.name); markLibraryDirty(); loadVideos(false); Toast.makeText(this, "Hidden (restore in Settings)", Toast.LENGTH_SHORT).show(); });
+                  addSheetRow(c, bs, R.drawable.ic_share, "Share", () -> shareMultiple(f.videos));
+                  addSheetRow(c, bs, R.drawable.ic_delete, "Delete", () -> new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert).setTitle("Delete Folder Videos").setMessage("Delete all " + f.videos.size() + " videos in " + f.name + "?").setPositiveButton("Delete", (d, w) -> { for (VideoItem vi : f.videos) new File(vi.path).delete(); markLibraryDirty(); loadVideos(false); }).setNegativeButton("Cancel", null).show());
+                  bs.show();
+              }
+              private void showVideoSheet(VideoItem item) {
+                  BottomSheetDialog bs = new BottomSheetDialog(this); View v = getLayoutInflater().inflate(R.layout.sheet_actions, null); bs.setContentView(v);
+                  View sheet = bs.findViewById(com.google.android.material.R.id.design_bottom_sheet); if (sheet != null) sheet.setBackgroundColor(Color.TRANSPARENT);
+                  ((TextView) v.findViewById(R.id.tvSheetTitle)).setText(item.title);
+                  v.findViewById(R.id.btnSheetInfo).setOnClickListener(i -> new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert).setTitle("Video Info").setMessage("Name: " + item.title + "\nResolution: " + item.width + "x" + item.height + "\nSize: " + (item.size / (1024 * 1024)) + " MB\nPath: " + item.path).setPositiveButton("OK", null).show());
+                  LinearLayout c = v.findViewById(R.id.sheetContainer);
+                  addSheetRow(c, bs, R.drawable.ic_play, "Play", () -> playList(filteredVideos, Math.max(0, filteredVideos.indexOf(item)), false));
+                  addSheetRow(c, bs, R.drawable.ic_fav, prefs.isFavorite(item.path) ? "Remove Favorite" : "Add to Favorites", () -> { prefs.toggleFavorite(item.path); Toast.makeText(this, "Favorites updated", Toast.LENGTH_SHORT).show(); });
+                  addSheetRow(c, bs, R.drawable.ic_vault, "Move to Private Folder", () -> {
+                      if (!vaultManager.hasPin()) { startActivity(new Intent(this, VaultActivity.class)); return; }
+                      ProgressDialog pd = ProgressDialog.show(this, "Locking", "Moving to Private Folder...", true, false);
+                      new Thread(() -> { boolean ok = vaultManager.encryptIntoVault(item); runOnUiThread(() -> { pd.dismiss(); if (ok) { markLibraryDirty(); loadVideos(false); } else promptAllFiles(); }); }).start();
+                  });
+                  addSheetRow(c, bs, R.drawable.ic_share, "Share", () -> { if (item.id != null) try { Intent sh = new Intent(Intent.ACTION_SEND); sh.setType("video/*"); sh.putExtra(Intent.EXTRA_STREAM, ContentUris.withAppendedId(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, Long.parseLong(item.id))); startActivity(Intent.createChooser(sh, "Share Video")); } catch (Exception ignored) {} });
+                  addSheetRow(c, bs, R.drawable.ic_rename, "Rename", () -> { EditText et = new EditText(this); et.setText(item.title); et.setTextColor(Color.WHITE); new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert).setTitle("Rename").setView(et).setPositiveButton("Save", (d, w) -> { File f = new File(item.path); if (f.renameTo(new File(f.getParentFile(), et.getText().toString().trim()))) { markLibraryDirty(); loadVideos(false); } else promptAllFiles(); }).setNegativeButton("Cancel", null).show(); });
+                  addSheetRow(c, bs, R.drawable.ic_delete, "Delete", () -> new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert).setTitle("Delete").setMessage("Delete " + item.title + "?").setPositiveButton("Delete", (d, w) -> { if (new File(item.path).delete()) { markLibraryDirty(); loadVideos(false); } else promptAllFiles(); }).setNegativeButton("Cancel", null).show());
+                  bs.show();
+              }
+              private void promptAddToPlaylist(ArrayList<VideoItem> items) { EditText et = new EditText(this); et.setHint("Playlist name"); et.setTextColor(Color.WHITE); et.setHintTextColor(0xFF888888); new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert).setTitle("Add to Playlist").setView(et).setPositiveButton("Add", (d, w) -> { String n = et.getText().toString().trim(); if (!n.isEmpty()) { prefs.addToPlaylist(n, items); Toast.makeText(this, "Added to " + n, Toast.LENGTH_SHORT).show(); } }).setNegativeButton("Cancel", null).show(); }
+              private void shareMultiple(ArrayList<VideoItem> list) { ArrayList<Uri> uris = new ArrayList<>(); for (VideoItem vi : list) if (vi.id != null) try { uris.add(ContentUris.withAppendedId(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, Long.parseLong(vi.id))); } catch (Exception ignored) {} if (!uris.isEmpty()) { Intent i = new Intent(Intent.ACTION_SEND_MULTIPLE); i.setType("video/*"); i.putParcelableArrayListExtra(Intent.EXTRA_STREAM, uris); startActivity(Intent.createChooser(i, "Share Videos")); } }
+              private void updateBatchBar() { multiSelectBar.setVisibility(selectedPaths.isEmpty() ? View.GONE : View.VISIBLE); tvSelectedCount.setText(selectedPaths.size() + " selected"); if (recyclerView.getAdapter() != null) recyclerView.getAdapter().notifyDataSetChanged(); }
+              private void setupMultiSelect() {
+                  findViewById(R.id.btnBatchCancel).setOnClickListener(v -> { selectedPaths.clear(); updateBatchBar(); });
+                  findViewById(R.id.btnBatchFav).setOnClickListener(v -> { for (String p : selectedPaths) prefs.toggleFavorite(p); selectedPaths.clear(); updateBatchBar(); Toast.makeText(this, "Favorites updated", Toast.LENGTH_SHORT).show(); });
+                  findViewById(R.id.btnBatchVault).setOnClickListener(v -> { if (!vaultManager.hasPin()) { startActivity(new Intent(this, VaultActivity.class)); return; } ArrayList<VideoItem> targets = new ArrayList<>(); for (VideoItem vi : filteredVideos) if (selectedPaths.contains(vi.path)) targets.add(vi); selectedPaths.clear(); updateBatchBar(); ProgressDialog pd = ProgressDialog.show(this, "Locking", "Moving to Private Folder...", true, false); new Thread(() -> { for (VideoItem t : targets) vaultManager.encryptIntoVault(t); runOnUiThread(() -> { pd.dismiss(); markLibraryDirty(); loadVideos(false); }); }).start(); });
+                  findViewById(R.id.btnBatchDelete).setOnClickListener(v -> new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert).setTitle("Delete Selected").setMessage("Delete " + selectedPaths.size() + " videos?").setPositiveButton("Delete", (d, w) -> { for (String p : selectedPaths) new File(p).delete(); selectedPaths.clear(); updateBatchBar(); markLibraryDirty(); loadVideos(false); }).setNegativeButton("Cancel", null).show());
+              }
+              private void showSortSheet() {
+                  BottomSheetDialog bs = new BottomSheetDialog(this); View v = getLayoutInflater().inflate(R.layout.dialog_sort, null); bs.setContentView(v);
+                  View sheet = bs.findViewById(com.google.android.material.R.id.design_bottom_sheet); if (sheet != null) sheet.setBackgroundColor(Color.TRANSPARENT);
+                  RadioGroup rgF = v.findViewById(R.id.rgSortField), rgO = v.findViewById(R.id.rgSortOrder);
+                  rgF.check(sortMode == 1 ? R.id.rbDate : sortMode == 2 ? R.id.rbLength : sortMode == 3 ? R.id.rbSize : R.id.rbName); rgO.check(sortAsc ? R.id.rbAsc : R.id.rbDesc);
+                  v.findViewById(R.id.btnSortDone).setOnClickListener(btn -> { int fid = rgF.getCheckedRadioButtonId(); sortMode = fid == R.id.rbDate ? 1 : fid == R.id.rbLength ? 2 : fid == R.id.rbSize ? 3 : 0; sortAsc = rgO.getCheckedRadioButtonId() == R.id.rbAsc; prefs.setSort(sortMode, sortAsc); bs.dismiss(); renderLocal(); }); bs.show();
+              }
+              private void sortFolders(ArrayList<FolderItem> list) { Collections.sort(list, (a, b) -> { int c = sortMode == 1 ? Long.compare(folderMaxDate(a), folderMaxDate(b)) : sortMode == 2 ? Long.compare(folderSumLen(a), folderSumLen(b)) : sortMode == 3 ? Long.compare(folderSumSize(a), folderSumSize(b)) : a.name.compareToIgnoreCase(b.name); return sortAsc ? c : -c; }); }
+              private long folderMaxDate(FolderItem f) { long m = 0; for (VideoItem v : f.videos) if (v.dateAdded > m) m = v.dateAdded; return m; }
+              private long folderSumLen(FolderItem f) { long s = 0; for (VideoItem v : f.videos) s += v.duration; return s; }
+              private long folderSumSize(FolderItem f) { long s = 0; for (VideoItem v : f.videos) s += v.size; return s; }
+              private void sortVideos(ArrayList<VideoItem> list) { Collections.sort(list, (a, b) -> { int c = sortMode == 1 ? Long.compare(a.dateAdded, b.dateAdded) : sortMode == 2 ? Long.compare(a.duration, b.duration) : sortMode == 3 ? Long.compare(a.size, b.size) : a.title.compareToIgnoreCase(b.title); return sortAsc ? c : -c; }); }
+              private void filterList(String q) {
+                  String low = q == null ? "" : q.toLowerCase();
+                  if (openFolder == null && category == 0 && navMode == 0) { filteredFolders.clear(); for (FolderItem f : allFolders) if (f.name.toLowerCase().contains(low)) filteredFolders.add(f); attachFolderAdapter(); }
+                  else { filteredVideos.clear(); for (VideoItem v : currentVideos) if (v.title.toLowerCase().contains(low)) filteredVideos.add(v); attachVideoAdapter(); }
+              }
+              private void playList(ArrayList<VideoItem> list, int pos, boolean bg) { PlaylistHolder.currentList = new ArrayList<>(list); PlaylistHolder.currentIndex = pos; PlaylistHolder.startInBg = bg; Intent i = new Intent(this, PlayerActivity.class); if (pos >= 0 && pos < list.size()) { i.putExtra("fallback_path", list.get(pos).path); i.putExtra("fallback_title", list.get(pos).title); } startActivity(i); }
+              private void resumeLast() { String[] hist = prefs.getHistoryPaths(); if (hist.length == 0) { Toast.makeText(this, "No recent video", Toast.LENGTH_SHORT).show(); return; } for (VideoItem v : allVideos) if (v.path.equals(hist[0])) { ArrayList<VideoItem> s = new ArrayList<>(); s.add(v); playList(s, 0, false); return; } }
+              private void promptNetworkUrl() { EditText et = new EditText(this); et.setHint("https://... or rtsp://..."); et.setTextColor(Color.WHITE); et.setHintTextColor(0xFF888888); new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert).setTitle("Play Network Stream").setView(et).setPositiveButton("Play", (d, w) -> { String url = et.getText().toString().trim(); if (url.isEmpty()) return; VideoItem net = new VideoItem(); net.title = url; net.path = url; net.isNetworkItem = true; ArrayList<VideoItem> list = new ArrayList<>(); list.add(net); playList(list, 0, false); }).setNegativeButton("Cancel", null).show(); }
+              private void promptAllFiles() { if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && !Environment.isExternalStorageManager()) startActivity(new Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, Uri.parse("package:" + getPackageName()))); else Toast.makeText(this, "Permission required", Toast.LENGTH_SHORT).show(); }
+              @Override public void onBackPressed() { if (searchView.getVisibility() == View.VISIBLE) closeSearch(); else if (!selectedPaths.isEmpty()) { selectedPaths.clear(); updateBatchBar(); } else if (navMode == 1) { navMode = 0; renderLocal(); } else if (openFolder != null || category > 0) { openFolder = null; category = 0; renderLocal(); } else moveTaskToBack(true); }
+          }
+          EOF
+
+          cat << 'EOF' > app/src/main/java/com/nexaplay/video/PlayerActivity.java
+          package com.nexaplay.video;
+          import android.app.AlertDialog; import android.app.Dialog; import android.app.PictureInPictureParams; import android.app.ProgressDialog; import android.content.ContentValues; import android.content.Intent; import android.content.pm.ActivityInfo; import android.content.pm.PackageManager; import android.content.res.ColorStateList; import android.graphics.Bitmap; import android.graphics.Color; import android.media.AudioManager; import android.media.MediaMetadataRetriever; import android.net.Uri; import android.os.Build; import android.os.Bundle; import android.os.Handler; import android.os.Looper; import android.provider.MediaStore; import android.view.GestureDetector; import android.view.Gravity; import android.view.MotionEvent; import android.view.PixelCopy; import android.view.ScaleGestureDetector; import android.view.SurfaceView; import android.view.View; import android.view.ViewGroup; import android.view.Window; import android.view.WindowInsets; import android.view.WindowInsetsController; import android.view.WindowManager; import android.widget.CheckBox; import android.widget.FrameLayout; import android.widget.ImageView; import android.widget.LinearLayout; import android.widget.PopupMenu; import android.widget.RelativeLayout; import android.widget.SeekBar; import android.widget.TextView; import android.widget.Toast;
+          import androidx.annotation.Nullable; import androidx.appcompat.app.AppCompatActivity; import androidx.core.graphics.Insets; import androidx.core.view.ViewCompat; import androidx.core.view.WindowCompat; import androidx.core.view.WindowInsetsCompat;
+          import org.videolan.libvlc.LibVLC; import org.videolan.libvlc.Media; import org.videolan.libvlc.MediaPlayer; import org.videolan.libvlc.util.VLCVideoLayout;
+          import java.io.File; import java.io.OutputStream; import java.util.ArrayList; import java.util.Collections; import java.util.Locale;
+
+          public class PlayerActivity extends AppCompatActivity {
+              private LibVLC mLibVLC; private MediaPlayer mMediaPlayer; private VLCVideoLayout mVideoLayout; private PrefsManager prefs; private VaultManager vaultManager;
+              private RelativeLayout controlsOverlay; private LinearLayout verticalHudPill, seekHudContainer; private View nightOverlay, verticalFillBar; private FrameLayout verticalTrackBox;
+              private TextView tvTitle, tvCurrentTime, tvRemainingTime, tvGestureHud, tvFastBadge, tvVerticalPercent, tvSeekTarget, tvSeekDelta;
+              private ImageView btnPlayPause, btnLockScreen, btnUnlock, ivVerticalIcon, btnBgPlay, btnMute; private SeekBar seekBar;
+              private boolean isLocked = false, kidsLock = false, isBgPlay = false, isNightMode = false, isMuted = false, isDraggingSeek = false, isLongPressing = false, pendingResumeApplied = false;
+              private long pendingResumeMs = 0, abPointA = -1, abPointB = -1, audioDelayMs = 0, subDelayMs = 0, totalLen = 0;
+              private int decoderMode, repeatMode = 0, ratioMode = 0, volumeBoost = 100; private float zoomScale = 1.0f, currentSpeed = 1.0f;
+              private final float[] speeds = {0.25f, 0.5f, 0.75f, 1.0f, 1.25f, 1.5f, 1.75f, 2.0f, 3.0f, 4.0f};
+              private File tempVaultFile = null; private VideoItem activeVaultItem = null; private AudioManager.OnAudioFocusChangeListener focusListener;
+              private final Handler handler = new Handler(Looper.getMainLooper());
+              private final Runnable hideRun = () -> { if (!isFinishing() && !isDestroyed() && controlsOverlay != null && mMediaPlayer != null && mMediaPlayer.isPlaying()) { controlsOverlay.setVisibility(View.GONE); hideSystemUI(); } };
+              private final Runnable hideHudRun = () -> { if (!isDestroyed()) { verticalHudPill.setVisibility(View.GONE); seekHudContainer.setVisibility(View.GONE); tvGestureHud.setVisibility(View.GONE); } };
+              private final Runnable sleepStopRun = () -> { if (mMediaPlayer != null) mMediaPlayer.pause(); finish(); };
+
+              @Override protected void onCreate(Bundle savedInstanceState) {
+                  super.onCreate(savedInstanceState); WindowCompat.setDecorFitsSystemWindows(getWindow(), false); setContentView(R.layout.activity_player);
+                  prefs = new PrefsManager(this); vaultManager = new VaultManager(this); decoderMode = prefs.getDecoderMode(); isBgPlay = prefs.isBgAudioDefault() || PlaylistHolder.startInBg; currentSpeed = prefs.getDefaultSpeed();
+                  mVideoLayout = findViewById(R.id.vlcVideoLayout); nightOverlay = findViewById(R.id.nightOverlay); controlsOverlay = findViewById(R.id.controlsOverlay);
+                  verticalHudPill = findViewById(R.id.verticalHudPill); tvVerticalPercent = findViewById(R.id.tvVerticalPercent); verticalTrackBox = findViewById(R.id.verticalTrackBox);
+                  verticalFillBar = findViewById(R.id.verticalFillBar); ivVerticalIcon = findViewById(R.id.ivVerticalIcon);
+                  seekHudContainer = findViewById(R.id.seekHudContainer); tvSeekTarget = findViewById(R.id.tvSeekTarget); tvSeekDelta = findViewById(R.id.tvSeekDelta);
+                  tvTitle = findViewById(R.id.tvPlayerTitle); tvCurrentTime = findViewById(R.id.tvCurrentTime); tvRemainingTime = findViewById(R.id.tvRemainingTime);
+                  tvGestureHud = findViewById(R.id.tvGestureHud); tvFastBadge = findViewById(R.id.tvFastBadge); btnPlayPause = findViewById(R.id.btnPlayPause);
+                  btnLockScreen = findViewById(R.id.btnLockScreen); btnUnlock = findViewById(R.id.btnUnlock); btnBgPlay = findViewById(R.id.btnBgPlay); btnMute = findViewById(R.id.btnMute); seekBar = findViewById(R.id.seekBar);
+                  ViewCompat.setOnApplyWindowInsetsListener(controlsOverlay, (v, insets) -> { Insets nav = insets.getInsets(WindowInsetsCompat.Type.navigationBars()); v.setPadding(nav.left, 0, nav.right, nav.bottom); return insets; });
+                  showSystemNavigationBar();
+                  if (PlaylistHolder.currentList.isEmpty() && getIntent().hasExtra("fallback_path")) { VideoItem fb = new VideoItem(); fb.path = getIntent().getStringExtra("fallback_path"); fb.title = getIntent().getStringExtra("fallback_title"); PlaylistHolder.currentList.add(fb); PlaylistHolder.currentIndex = 0; }
+                  try {
+                      ArrayList<String> opts = new ArrayList<>(); opts.add("--aout=opensles"); opts.add("--audio-time-stretch"); opts.add("--input-fast-seek"); opts.add("--file-caching=600"); opts.add("--network-caching=400"); opts.add("--drop-late-frames"); opts.add("--skip-frames"); opts.add("--avcodec-fast"); opts.add("--avcodec-threads=0"); opts.add("--no-stats"); opts.add("--freetype-fontsize=" + prefs.getSubSize()); opts.add("--subsdec-encoding=" + prefs.getSubEncoding()); if (prefs.isStereoMono()) opts.add("--stereo-mode=4");
+                      mLibVLC = new LibVLC(this, opts); mMediaPlayer = new MediaPlayer(mLibVLC); mMediaPlayer.attachViews(mVideoLayout, null, true, false);
+                  } catch (Throwable t) { Toast.makeText(this, "Player error: " + t.getMessage(), Toast.LENGTH_LONG).show(); finish(); return; }
+                  btnBgPlay.setAlpha(isBgPlay ? 1.0f : 0.6f); setupEvents(); setupButtons(); setupGestures();
+                  if (prefs.isAudioFocus()) { AudioManager am = (AudioManager) getSystemService(AUDIO_SERVICE); if (am != null) { focusListener = fc -> { if (fc == AudioManager.AUDIOFOCUS_LOSS && mMediaPlayer != null && mMediaPlayer.isPlaying()) mMediaPlayer.pause(); }; am.requestAudioFocus(focusListener, AudioManager.STREAM_MUSIC, AudioManager.AUDIOFOCUS_GAIN); } }
+                  playCurrentIndex();
+              }
+
+              private void applyAutoOrientation(String filePath, VideoItem item) {
+                  int om = prefs.getOrientationMode(); if (om == 1) { setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE); return; } if (om == 2) { setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT); return; } if (om == 3) { setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_SENSOR); return; }
+                  int w = item.width, h = item.height;
+                  if (filePath != null && !filePath.startsWith("http")) {
+                      MediaMetadataRetriever mmr = new MediaMetadataRetriever();
+                      try { mmr.setDataSource(filePath); String sw = mmr.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH), sh = mmr.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT), rot = mmr.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_ROTATION); if (sw != null && sh != null) { w = Integer.parseInt(sw); h = Integer.parseInt(sh); } if ("90".equals(rot) || "270".equals(rot)) { int tmp = w; w = h; h = tmp; } } catch (Exception ignored) {} finally { try { mmr.release(); } catch (Exception ignored) {} }
+                  }
+                  if (w > 0 && h > 0) setRequestedOrientation(h > w ? ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT : ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE); else setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_SENSOR);
+              }
+
+              private void hideSystemUI() {
+                  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) { WindowInsetsController c = getWindow().getInsetsController(); if (c != null) { c.hide(WindowInsets.Type.statusBars() | WindowInsets.Type.navigationBars()); c.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE); } }
+                  else getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY | View.SYSTEM_UI_FLAG_LAYOUT_STABLE | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN);
+              }
+              private void showSystemNavigationBar() {
+                  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) { WindowInsetsController c = getWindow().getInsetsController(); if (c != null) { c.hide(WindowInsets.Type.statusBars()); c.show(WindowInsets.Type.navigationBars()); c.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE); } }
+                  else getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_STABLE | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN);
+              }
+
+              private void playCurrentIndex() {
+                  if (PlaylistHolder.currentList == null || PlaylistHolder.currentList.isEmpty()) { finish(); return; }
+                  if (PlaylistHolder.currentIndex < 0) PlaylistHolder.currentIndex = 0; if (PlaylistHolder.currentIndex >= PlaylistHolder.currentList.size()) PlaylistHolder.currentIndex = 0;
+                  VideoItem item = PlaylistHolder.currentList.get(PlaylistHolder.currentIndex); tvTitle.setText(item.title != null ? item.title : "Video"); abPointA = -1; abPointB = -1; cleanupVaultPlay();
+                  if (!item.isVaultItem && !item.isNetworkItem && item.path != null) { prefs.addHistory(item.path, item.title); prefs.markWatched(item.path); }
+                  if (item.isVaultItem) {
+                      ProgressDialog pd = ProgressDialog.show(this, "Opening", "Preparing private video...", true, false);
+                      new Thread(() -> { File f = vaultManager.getPlayableFile(item); runOnUiThread(() -> { if (isFinishing() || isDestroyed()) return; pd.dismiss(); if (f != null && f.exists()) { activeVaultItem = item; if (f.getAbsolutePath().contains("/cache/")) tempVaultFile = f; applyAutoOrientation(f.getAbsolutePath(), item); startMedia(f.getAbsolutePath(), item.path); } else { Toast.makeText(this, "Decryption failed", Toast.LENGTH_SHORT).show(); finish(); } }); }).start();
+                  } else if (item.path != null) { applyAutoOrientation(item.path, item); startMedia(item.path, item.path); } else finish();
+              }
+
+              private void startMedia(String playPath, String keyPath) {
+                  if (mLibVLC == null || mMediaPlayer == null) return;
+                  try {
+                      Media media = playPath.startsWith("http") || playPath.startsWith("rtsp") ? new Media(mLibVLC, Uri.parse(playPath)) : new Media(mLibVLC, playPath);
+                      media.addOption(":input-fast-seek"); media.addOption(":file-caching=600");
+                      if (decoderMode == 3) media.setHWDecoderEnabled(false, false); else media.setHWDecoderEnabled(true, decoderMode == 2);
+                      mMediaPlayer.setMedia(media); media.release(); pendingResumeApplied = false; totalLen = 0;
+                      pendingResumeMs = (prefs.isResumeEnabled() && keyPath != null && !playPath.startsWith("http")) ? prefs.getPosition(keyPath) : 0;
+                      mMediaPlayer.setRate(currentSpeed); mMediaPlayer.setVolume(isMuted ? 0 : volumeBoost); mMediaPlayer.play();
+                      if (prefs.isSubAutoLoad() && !playPath.startsWith("http")) { int dot = playPath.lastIndexOf('.'); if (dot > 0) { String base = playPath.substring(0, dot); for (String ext : new String[]{".srt", ".ass", ".ssa", ".sub", ".txt"}) { File sf = new File(base + ext); if (sf.exists()) { mMediaPlayer.addSlave(Media.Slave.Type.Subtitle, Uri.fromFile(sf), true); break; } } } }
+                      scheduleHide();
+                  } catch (Exception e) { Toast.makeText(this, "Cannot open video", Toast.LENGTH_SHORT).show(); }
+              }
+
+              private void seekToPosition(long positionMs) { if (mMediaPlayer != null) { long length=Math.max(0,mMediaPlayer.getLength()); long target=Math.max(0,length>0?Math.min(length,positionMs):positionMs); mMediaPlayer.setTime(target); } }
+              private void setupEvents() {
+                  mMediaPlayer.setEventListener(ev -> runOnUiThread(() -> {
+                      if (isFinishing() || isDestroyed() || mMediaPlayer == null) return;
+                      if (ev.type == MediaPlayer.Event.LengthChanged) { long len = ev.getLengthChanged(); if (len > 0) { totalLen = len; seekBar.setMax((int) len); tvRemainingTime.setText("-" + fmt(len)); } }
+                      else if (ev.type == MediaPlayer.Event.TimeChanged) { long t = ev.getTimeChanged(); if (abPointA >= 0 && abPointB > abPointA && t >= abPointB) mMediaPlayer.setTime(abPointA); if (!isDraggingSeek) { seekBar.setProgress((int) t); tvCurrentTime.setText(fmt(t)); tvRemainingTime.setText("-" + fmt(Math.max(0, totalLen - t))); } }
+                      else if (ev.type == MediaPlayer.Event.Playing) { btnPlayPause.setImageResource(R.drawable.ic_pause); if (!pendingResumeApplied && pendingResumeMs > 3000) { pendingResumeApplied = true; mMediaPlayer.setTime(pendingResumeMs); } }
+                      else if (ev.type == MediaPlayer.Event.Paused) btnPlayPause.setImageResource(R.drawable.ic_play);
+                      else if (ev.type == MediaPlayer.Event.EndReached) { if (repeatMode == 1) playCurrentIndex(); else if (PlaylistHolder.currentIndex + 1 < PlaylistHolder.currentList.size() && (prefs.isAutoNext() || repeatMode == 2)) { PlaylistHolder.currentIndex++; playCurrentIndex(); } else if (repeatMode == 2) { PlaylistHolder.currentIndex = 0; playCurrentIndex(); } }
+                      else if (ev.type == MediaPlayer.Event.EncounteredError) Toast.makeText(this, "Playback error — try switching HW/SW", Toast.LENGTH_SHORT).show();
+                  }));
+                  seekBar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+                      @Override public void onProgressChanged(SeekBar sb, int p, boolean u) { if (u) { tvCurrentTime.setText(fmt(p)); tvRemainingTime.setText("-" + fmt(Math.max(0, totalLen - p))); } }
+                      @Override public void onStartTrackingTouch(SeekBar sb) { isDraggingSeek = true; handler.removeCallbacks(hideRun); }
+                      @Override public void onStopTrackingTouch(SeekBar sb) { isDraggingSeek = false; if (mMediaPlayer != null) mMediaPlayer.setTime(sb.getProgress()); scheduleHide(); }
+                  });
+              }
+
+              private void setupButtons() {
+                  findViewById(R.id.btnPlayerBack).setOnClickListener(v -> finish());
+                  findViewById(R.id.btnPlaylistQueue).setOnClickListener(v -> showQueueDialog());
+                  findViewById(R.id.btnScreenshot).setOnClickListener(v -> takeScreenshot());
+                  btnMute.setOnClickListener(v -> { isMuted = !isMuted; if (mMediaPlayer != null) mMediaPlayer.setVolume(isMuted ? 0 : volumeBoost); btnMute.setImageResource(isMuted ? R.drawable.ic_mute : R.drawable.ic_volume); btnMute.setAlpha(isMuted ? 0.65f : 1.0f); showHud(isMuted ? "Muted" : "Unmuted"); });
+                  findViewById(R.id.btnRotate).setOnClickListener(v -> toggleOrientation());
+                  btnPlayPause.setOnClickListener(v -> { if (mMediaPlayer != null) { if (mMediaPlayer.isPlaying()) mMediaPlayer.pause(); else mMediaPlayer.play(); } scheduleHide(); });
+                  findViewById(R.id.btnSeekBack10).setOnClickListener(v -> { if (mMediaPlayer != null) { long t=Math.max(0,mMediaPlayer.getTime()-10000); seekToPosition(t); showSeekHud(t,-10000); } });
+                  findViewById(R.id.btnSeekForward10).setOnClickListener(v -> { if (mMediaPlayer != null) { long t=Math.min(Math.max(0,mMediaPlayer.getLength()),mMediaPlayer.getTime()+10000); seekToPosition(t); showSeekHud(t,10000); } });
+                  findViewById(R.id.btnFullscreen).setOnClickListener(v -> toggleOrientation());
+                  findViewById(R.id.btnPrevVideo).setOnClickListener(v -> { if (PlaylistHolder.currentIndex > 0) { saveCurrentPos(); PlaylistHolder.currentIndex--; playCurrentIndex(); } });
+                  findViewById(R.id.btnNextVideo).setOnClickListener(v -> { if (PlaylistHolder.currentIndex + 1 < PlaylistHolder.currentList.size()) { saveCurrentPos(); PlaylistHolder.currentIndex++; playCurrentIndex(); } });
+                  findViewById(R.id.btnAudioTrack).setOnClickListener(v -> showTrackDialog(true));
+                  findViewById(R.id.btnSubtitles).setOnClickListener(v -> showTrackDialog(false));
+                  btnBgPlay.setOnClickListener(v -> { isBgPlay = !isBgPlay; btnBgPlay.setAlpha(isBgPlay ? 1.0f : 0.6f); showHud(isBgPlay ? "Background Play: ON" : "Background Play: OFF"); });
+                  findViewById(R.id.btnSpeed).setOnClickListener(v -> showSpeedDialog());
+                  findViewById(R.id.btnPlaybackMore).setOnClickListener(this::showPlaybackMenu);
+                  btnLockScreen.setOnClickListener(v -> { isLocked = true; kidsLock = false; controlsOverlay.setVisibility(View.GONE); hideSystemUI(); btnUnlock.setVisibility(View.VISIBLE); });
+                  btnLockScreen.setOnLongClickListener(v -> { isLocked = true; kidsLock = true; controlsOverlay.setVisibility(View.GONE); hideSystemUI(); btnUnlock.setVisibility(View.VISIBLE); showHud("Kids Lock Active (Long-press to unlock)"); return true; });
+                  btnUnlock.setOnClickListener(v -> { if (!kidsLock) { isLocked = false; btnUnlock.setVisibility(View.GONE); showControls(); } else showHud("Long-press lock to exit"); });
+                  btnUnlock.setOnLongClickListener(v -> { isLocked = false; kidsLock = false; btnUnlock.setVisibility(View.GONE); showControls(); return true; });
+                  findViewById(R.id.btnPip).setOnClickListener(v -> { if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && getPackageManager().hasSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE)) { try { controlsOverlay.setVisibility(View.GONE); enterPictureInPictureMode(new PictureInPictureParams.Builder().build()); } catch (Exception e) { showHud("PiP unavailable"); } } else showHud("PiP not supported"); });
+              }
+
+              private void showQueueDialog() {
+                  if (PlaylistHolder.currentList.isEmpty()) return;
+                  String[] names = new String[PlaylistHolder.currentList.size()]; for (int i = 0; i < names.length; i++) names[i] = (i == PlaylistHolder.currentIndex ? "▶ " : "") + PlaylistHolder.currentList.get(i).title;
+                  new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert).setTitle("Playing Queue").setItems(names, (d, w) -> { saveCurrentPos(); PlaylistHolder.currentIndex = w; playCurrentIndex(); }).show();
+              }
+              private void showPlaybackMenu(View anchor) {
+                  PopupMenu pm = new PopupMenu(this, anchor);
+                  pm.getMenu().add(0, 1, 0, "Decoder (HW / SW)"); pm.getMenu().add(0, 2, 1, "Audio Effect & Sync"); pm.getMenu().add(0, 3, 2, "Equalizer"); pm.getMenu().add(0, 4, 3, "Aspect Ratio");
+                  pm.getMenu().add(0, 5, 4, "A-B Repeat (" + (abPointA < 0 ? "Set A" : abPointB < 0 ? "Set B" : "Clear") + ")"); pm.getMenu().add(0, 6, 5, "Loop Mode: " + new String[]{"Off", "One", "All"}[repeatMode]);
+                  pm.getMenu().add(0, 7, 6, "Shuffle Queue"); pm.getMenu().add(0, 8, 7, "Sleep Timer"); pm.getMenu().add(0, 9, 8, isNightMode ? "Night Mode: ON" : "Night Mode: OFF");
+                  pm.getMenu().add(0, 10, 9, "Frame Step (+1 Frame)"); pm.getMenu().add(0, 11, 10, "Video Info"); pm.getMenu().add(0, 12, 11, "Player Settings");
+                  pm.setOnMenuItemClickListener(m -> {
+                      int id = m.getItemId();
+                      if (id == 1) showDecoderDialog(); else if (id == 2) showAudioEffectDialog(); else if (id == 3) showEqualizerDialog(); else if (id == 4) cycleAspectRatio();
+                      else if (id == 5 && mMediaPlayer != null) { if (abPointA < 0) { abPointA = mMediaPlayer.getTime(); showHud("Point A Set"); } else if (abPointB < 0) { abPointB = mMediaPlayer.getTime(); showHud("A-B Loop Active"); } else { abPointA = -1; abPointB = -1; showHud("A-B Cleared"); } }
+                      else if (id == 6) { repeatMode = (repeatMode + 1) % 3; showHud("Loop: " + new String[]{"Off", "One", "All"}[repeatMode]); }
+                      else if (id == 7 && PlaylistHolder.currentList.size() > 1) { VideoItem cur = PlaylistHolder.currentList.get(PlaylistHolder.currentIndex); Collections.shuffle(PlaylistHolder.currentList); PlaylistHolder.currentIndex = Math.max(0, PlaylistHolder.currentList.indexOf(cur)); showHud("Shuffled"); }
+                      else if (id == 8) showSleepDialog(); else if (id == 9) { isNightMode = !isNightMode; nightOverlay.setVisibility(isNightMode ? View.VISIBLE : View.GONE); }
+                      else if (id == 10 && mMediaPlayer != null) { if (mMediaPlayer.isPlaying()) mMediaPlayer.pause(); mMediaPlayer.setTime(mMediaPlayer.getTime() + 42); showHud("Step +1 Frame"); }
+                      else if (id == 11 && PlaylistHolder.currentIndex < PlaylistHolder.currentList.size()) { VideoItem vi = PlaylistHolder.currentList.get(PlaylistHolder.currentIndex); new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert).setTitle("Video Info").setMessage("File: " + vi.title + "\nResolution: " + vi.width + "x" + vi.height + "\nDecoder: " + new String[]{"Auto","HW","HW+","SW"}[decoderMode] + "\nSpeed: " + currentSpeed + "x").setPositiveButton("OK", null).show(); }
+                      else if (id == 12) startActivity(new Intent(this, SettingsActivity.class));
+                      return true;
+                  }); pm.show();
+              }
+              private void toggleOrientation() { setRequestedOrientation(getResources().getConfiguration().orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE ? ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT : ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE); }
+              private Dialog createRoundedTrackDialog(View root) { Dialog dialog = new Dialog(this); dialog.setContentView(root); Window w = dialog.getWindow(); if (w != null) { w.setBackgroundDrawableResource(android.R.color.transparent); w.setLayout((int) Math.min(getResources().getDisplayMetrics().widthPixels * 0.85f, 360 * getResources().getDisplayMetrics().density), ViewGroup.LayoutParams.WRAP_CONTENT); w.setGravity(Gravity.CENTER); } return dialog; }
+              private CheckBox makeDialogCheck(String text, boolean checked, View.OnClickListener click) { CheckBox cb = new CheckBox(this); cb.setText(text); cb.setTextColor(Color.WHITE); cb.setTextSize(14f); cb.setButtonTintList(ColorStateList.valueOf(0xFF64B5F6)); cb.setChecked(checked); cb.setPadding(8, 12, 8, 12); cb.setOnClickListener(click); return cb; }
+              private void showDecoderDialog() {
+                  if (mMediaPlayer == null) return; View root = getLayoutInflater().inflate(R.layout.dialog_tracks, null); ((TextView) root.findViewById(R.id.tvDialogTitle)).setText("Decoder"); root.findViewById(R.id.rowOpenExternal).setVisibility(View.GONE);
+                  LinearLayout list = root.findViewById(R.id.trackListContainer); Dialog dialog = createRoundedTrackDialog(root); String[] names = {"Auto", "HW (Hardware)", "HW+ (Hardware+)", "SW (Software)"};
+                  for (int i = 0; i < names.length; i++) { int mode = i; list.addView(makeDialogCheck(names[i], decoderMode == mode, v -> { decoderMode = mode; long pos = mMediaPlayer.getTime(); VideoItem it = PlaylistHolder.currentList.get(PlaylistHolder.currentIndex); String p = (it.isVaultItem && tempVaultFile != null) ? tempVaultFile.getAbsolutePath() : it.path; startMedia(p, it.path); pendingResumeApplied = true; handler.postDelayed(() -> { if (mMediaPlayer != null && !isDestroyed()) mMediaPlayer.setTime(pos); }, 200); dialog.dismiss(); showHud("Decoder: " + names[mode]); })); }
+                  root.findViewById(R.id.rowTrackSettings).setOnClickListener(v -> { dialog.dismiss(); startActivity(new Intent(this, SettingsActivity.class)); }); dialog.show();
+              }
+              private void showAudioEffectDialog() {
+                  View root = getLayoutInflater().inflate(R.layout.dialog_tracks, null); ((TextView) root.findViewById(R.id.tvDialogTitle)).setText("Audio Effect"); root.findViewById(R.id.rowOpenExternal).setVisibility(View.GONE);
+                  LinearLayout list = root.findViewById(R.id.trackListContainer); Dialog dialog = createRoundedTrackDialog(root); int[] boosts = {100, 125, 150, 200}; String[] bNames = {"Volume 100% (Normal)", "Volume Boost 125%", "Volume Boost 150%", "Volume Boost 200% (Max)"};
+                  for (int i = 0; i < boosts.length; i++) { int bv = boosts[i]; list.addView(makeDialogCheck(bNames[i], volumeBoost == bv, v -> { volumeBoost = bv; if (!isMuted && mMediaPlayer != null) mMediaPlayer.setVolume(volumeBoost); dialog.dismiss(); showHud("Boost: " + volumeBoost + "%"); })); }
+                  list.addView(makeDialogCheck("Audio Sync: -100 ms (" + audioDelayMs + "ms)", false, v -> { audioDelayMs -= 100; if (mMediaPlayer != null) mMediaPlayer.setAudioDelay(audioDelayMs * 1000L); dialog.dismiss(); showHud("Audio Delay: " + audioDelayMs + "ms"); }));
+                  list.addView(makeDialogCheck("Audio Sync: +100 ms (" + audioDelayMs + "ms)", false, v -> { audioDelayMs += 100; if (mMediaPlayer != null) mMediaPlayer.setAudioDelay(audioDelayMs * 1000L); dialog.dismiss(); showHud("Audio Delay: " + audioDelayMs + "ms"); }));
+                  list.addView(makeDialogCheck("Reset Audio Sync (0 ms)", audioDelayMs == 0, v -> { audioDelayMs = 0; if (mMediaPlayer != null) mMediaPlayer.setAudioDelay(0); dialog.dismiss(); showHud("Audio Sync Reset"); }));
+                  root.findViewById(R.id.rowTrackSettings).setOnClickListener(v -> { dialog.dismiss(); startActivity(new Intent(this, SettingsActivity.class)); }); dialog.show();
+              }
+              private void showTrackDialog(boolean isAudio) {
+                  if (mMediaPlayer == null) return; MediaPlayer.TrackDescription[] tracks = isAudio ? mMediaPlayer.getAudioTracks() : mMediaPlayer.getSpuTracks(); if (tracks == null) tracks = new MediaPlayer.TrackDescription[0];
+                  View root = getLayoutInflater().inflate(R.layout.dialog_tracks, null); ((TextView) root.findViewById(R.id.tvDialogTitle)).setText(isAudio ? "Audio Track" : "Subtitle");
+                  root.findViewById(R.id.rowOpenExternal).setVisibility(isAudio ? View.GONE : View.VISIBLE); LinearLayout list = root.findViewById(R.id.trackListContainer); Dialog dialog = createRoundedTrackDialog(root);
+                  root.findViewById(R.id.rowOpenExternal).setOnClickListener(v -> { dialog.dismiss(); Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT); i.addCategory(Intent.CATEGORY_OPENABLE); i.setType("*/*"); startActivityForResult(i, 202); });
+                  int currentId = isAudio ? mMediaPlayer.getAudioTrack() : mMediaPlayer.getSpuTrack();
+                  for (MediaPlayer.TrackDescription td : tracks) { String nm = td.name == null || td.name.trim().isEmpty() ? (isAudio ? "Audio Track" : "Subtitle") : td.name.trim(); list.addView(makeDialogCheck(nm, td.id == currentId, v -> { if (mMediaPlayer != null) { if (isAudio) mMediaPlayer.setAudioTrack(td.id); else mMediaPlayer.setSpuTrack(td.id); } dialog.dismiss(); })); }
+                  if (tracks.length == 0) { TextView empty = new TextView(this); empty.setText(isAudio ? "No audio tracks" : "No subtitles found"); empty.setTextColor(0xFF999999); empty.setPadding(12, 16, 12, 16); list.addView(empty); }
+                  root.findViewById(R.id.rowTrackSettings).setOnClickListener(v -> { dialog.dismiss(); if (isAudio) showAudioEffectDialog(); else showSubtitleDelayDialog(); }); dialog.show();
+              }
+              private void showSpeedDialog() { String[] labels = {"0.25X","0.5X","0.75X","1X","1.25X","1.5X","1.75X","2X","3X","4X"}; new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert).setTitle("Playback Speed").setItems(labels, (d, w) -> { currentSpeed = speeds[w]; if (mMediaPlayer != null) mMediaPlayer.setRate(currentSpeed); showHud("Speed: " + labels[w]); }).show(); }
+              private void showSleepDialog() { String[] mins = {"Off", "15 min", "30 min", "60 min"}; new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert).setTitle("Sleep Timer").setItems(mins, (d, w) -> { handler.removeCallbacks(sleepStopRun); if (w > 0) { int mVal = new int[]{0, 15, 30, 60}[w]; handler.postDelayed(sleepStopRun, mVal * 60000L); showHud("Sleep in " + mVal + " min"); } else showHud("Sleep Timer Off"); }).show(); }
+              private void showSubtitleDelayDialog() { String[] dl = {"-500 ms", "-100 ms", "0 ms", "+100 ms", "+500 ms"}; long[] dv = {-500, -100, 0, 100, 500}; new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert).setTitle("Subtitle Synchronization").setItems(dl, (d, k) -> { subDelayMs = dv[k] == 0 ? 0 : subDelayMs + dv[k]; if (mMediaPlayer != null) mMediaPlayer.setSpuDelay(subDelayMs * 1000L); showHud("Sub Delay: " + subDelayMs + "ms"); }).show(); }
+              @Override protected void onActivityResult(int req, int res, @Nullable Intent data) { super.onActivityResult(req, res, data); if (req == 202 && res == RESULT_OK && data != null && data.getData() != null && mMediaPlayer != null) { mMediaPlayer.addSlave(Media.Slave.Type.Subtitle, data.getData(), true); showHud("Subtitle loaded"); } }
+              private void showEqualizerDialog() { int c = MediaPlayer.Equalizer.getPresetCount(); String[] p = new String[c + 1]; p[0] = "Off (Flat)"; for (int i = 0; i < c; i++) p[i + 1] = MediaPlayer.Equalizer.getPresetName(i); new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert).setTitle("Equalizer").setItems(p, (d, w) -> { if (mMediaPlayer != null) mMediaPlayer.setEqualizer(w == 0 ? null : MediaPlayer.Equalizer.createFromPreset(w - 1)); }).show(); }
+              private void cycleAspectRatio() {
+                  if (mMediaPlayer == null) return; ratioMode = (ratioMode + 1) % 6; String[] names = {"Best Fit", "16:9", "4:3", "1:1", "Crop", "Stretch"};
+                  if (ratioMode == 0) { mMediaPlayer.setAspectRatio(null); mMediaPlayer.setScale(0); } else if (ratioMode == 1) { mMediaPlayer.setAspectRatio("16:9"); mMediaPlayer.setScale(0); } else if (ratioMode == 2) { mMediaPlayer.setAspectRatio("4:3"); mMediaPlayer.setScale(0); } else if (ratioMode == 3) { mMediaPlayer.setAspectRatio("1:1"); mMediaPlayer.setScale(0); } else if (ratioMode == 4) { mMediaPlayer.setAspectRatio(null); mMediaPlayer.setScale(1.35f); } else { mMediaPlayer.setAspectRatio(mVideoLayout.getWidth() + ":" + mVideoLayout.getHeight()); mMediaPlayer.setScale(0); }
+                  showHud("Ratio: " + names[ratioMode]);
+              }
+              private SurfaceView findSv(View v) { if (v instanceof SurfaceView) return (SurfaceView) v; if (v instanceof ViewGroup) for (int i = 0; i < ((ViewGroup) v).getChildCount(); i++) { SurfaceView s = findSv(((ViewGroup) v).getChildAt(i)); if (s != null) return s; } return null; }
+              private void takeScreenshot() {
+                  try {
+                      SurfaceView sv = findSv(mVideoLayout); if (sv == null || sv.getWidth() <= 0 || !sv.getHolder().getSurface().isValid()) { Toast.makeText(this, "Screenshot unavailable", Toast.LENGTH_SHORT).show(); return; }
+                      Bitmap bmp = Bitmap.createBitmap(sv.getWidth(), sv.getHeight(), Bitmap.Config.ARGB_8888);
+                      PixelCopy.request(sv, bmp, res -> { if (res == PixelCopy.SUCCESS) try { ContentValues cv = new ContentValues(); cv.put(MediaStore.Images.Media.DISPLAY_NAME, "NexaPlayer_" + System.currentTimeMillis() + ".jpg"); cv.put(MediaStore.Images.Media.MIME_TYPE, "image/jpeg"); Uri uri = getContentResolver().insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, cv); if (uri != null) { OutputStream os = getContentResolver().openOutputStream(uri); if (os != null) { bmp.compress(Bitmap.CompressFormat.JPEG, 95, os); os.close(); Toast.makeText(this, "Saved to Pictures", Toast.LENGTH_SHORT).show(); } } } catch (Exception ignored) {} }, handler);
+                  } catch (Exception e) { Toast.makeText(this, "Screenshot failed", Toast.LENGTH_SHORT).show(); }
+              }
+              private void setupGestures() {
+                  AudioManager am = (AudioManager) getSystemService(AUDIO_SERVICE);
+                  ScaleGestureDetector sgd = new ScaleGestureDetector(this, new ScaleGestureDetector.SimpleOnScaleGestureListener() { @Override public boolean onScale(ScaleGestureDetector d) { if (!prefs.isGesturePinch() || isLocked || mMediaPlayer == null) return false; zoomScale = Math.max(0.5f, Math.min(3.0f, zoomScale * d.getScaleFactor())); mMediaPlayer.setScale(zoomScale); showHud(String.format(Locale.US, "Zoom: %.1fx", zoomScale)); return true; } });
+                  GestureDetector gd = new GestureDetector(this, new GestureDetector.SimpleOnGestureListener() {
+                      @Override public boolean onSingleTapConfirmed(MotionEvent e) { if (isLocked) { btnUnlock.setVisibility(btnUnlock.getVisibility() == View.VISIBLE ? View.GONE : View.VISIBLE); return true; } if (!prefs.isGestureTap()) return true; if (controlsOverlay.getVisibility() == View.VISIBLE) { handler.removeCallbacks(hideRun); controlsOverlay.setVisibility(View.GONE); hideSystemUI(); } else showControls(); return true; }
+                      @Override public boolean onDoubleTap(MotionEvent e) {
+                          if (isLocked || !prefs.isGestureDblTap() || mMediaPlayer == null) return true; float x = e.getX(), w = mVideoLayout.getWidth(); long step = prefs.getSeekSec() * 1000L, cur = mMediaPlayer.getTime();
+                          if (x < w * 0.35f) { long tgt = Math.max(0, cur - step); mMediaPlayer.setTime(tgt); showSeekHud(tgt, -step); } else if (x > w * 0.65f) { long tgt = Math.min(Math.max(0, mMediaPlayer.getLength()), cur + step); mMediaPlayer.setTime(tgt); showSeekHud(tgt, step); } else { if (mMediaPlayer.isPlaying()) mMediaPlayer.pause(); else mMediaPlayer.play(); showHud(mMediaPlayer.isPlaying() ? "Pause" : "Play"); } return true;
+                      }
+                      @Override public void onLongPress(MotionEvent e) { if (!isLocked && prefs.isGestureLongPress() && mMediaPlayer != null) { isLongPressing = true; mMediaPlayer.setRate(2.0f); tvFastBadge.setVisibility(View.VISIBLE); } }
+                  });
+                  findViewById(R.id.touchOverlay).setOnTouchListener(new View.OnTouchListener() {
+                      float sx, sy, sb; int sv, mode = 0; long startTimePos = 0;
+                      @Override public boolean onTouch(View v, MotionEvent e) {
+                          sgd.onTouchEvent(e); gd.onTouchEvent(e);
+                          if (e.getAction() == MotionEvent.ACTION_UP && isLongPressing) { isLongPressing = false; if (mMediaPlayer != null) mMediaPlayer.setRate(currentSpeed); tvFastBadge.setVisibility(View.GONE); }
+                          if (isLocked || e.getPointerCount() > 1 || mMediaPlayer == null) return true;
+                          int w = Math.max(1, v.getWidth()), h = Math.max(1, v.getHeight()); long spanMs = prefs.getSwipeSeekSpanSec() * 1000L; float sens = prefs.getVerticalSensitivity();
+                          if (e.getAction() == MotionEvent.ACTION_DOWN) { sx = e.getX(); sy = e.getY(); mode = 0; sv = am != null ? am.getStreamVolume(AudioManager.STREAM_MUSIC) : 0; float b = getWindow().getAttributes().screenBrightness; sb = b < 0 ? 0.5f : b; startTimePos = mMediaPlayer.getTime(); }
+                          else if (e.getAction() == MotionEvent.ACTION_MOVE) {
+                              float dx = e.getX() - sx, dy = sy - e.getY();
+                              if (mode == 0 && (Math.abs(dx) > 28 || Math.abs(dy) > 22)) { if (Math.abs(dy) > Math.abs(dx)) { int touchSide = sx < w / 2f ? 0 : 1; if (prefs.isGestureVol() && touchSide == prefs.getVolumeSide()) mode = 2; else if (prefs.isGestureBright() && touchSide == prefs.getBrightSide()) mode = 1; } else if (prefs.isGestureSwipeSeek()) mode = 3; }
+                              boolean showOnLeft = (sx >= w / 2f);
+                              if (mode == 1) { float nb = Math.max(0.01f, Math.min(1f, sb + (dy / h) * sens)); WindowManager.LayoutParams lp = getWindow().getAttributes(); lp.screenBrightness = nb; getWindow().setAttributes(lp); showVerticalHud(false, (int) (nb * 100), showOnLeft); }
+                              else if (mode == 2 && am != null) { int mv = Math.max(1, am.getStreamMaxVolume(AudioManager.STREAM_MUSIC)); int nv = Math.max(0, Math.min(mv, Math.round(sv + (dy / h) * sens * mv))); am.setStreamVolume(AudioManager.STREAM_MUSIC, nv, 0); showVerticalHud(true, (int) ((nv / (float) mv) * 100), showOnLeft); }
+                              else if (mode == 3) { long dt = (long) ((dx / w) * spanMs), maxL = Math.max(0, mMediaPlayer.getLength()); long target = Math.max(0, Math.min(maxL, startTimePos + dt)); showSeekHud(target, target - startTimePos); }
+                          } else if (e.getAction() == MotionEvent.ACTION_UP) {
+                              if (mode == 3) { long dt = (long) (((e.getX() - sx) / w) * spanMs); mMediaPlayer.setTime(Math.max(0, startTimePos + dt)); }
+                              if (mode != 0) { handler.removeCallbacks(hideHudRun); handler.postDelayed(hideHudRun, 350); }
+                          }
+                          return true;
+                      }
+                  });
+              }
+              private void showVerticalHud(boolean isVol, int pct, boolean showOnLeft) {
+                  handler.removeCallbacks(hideHudRun); RelativeLayout.LayoutParams rlp = (RelativeLayout.LayoutParams) verticalHudPill.getLayoutParams(); rlp.removeRule(RelativeLayout.ALIGN_PARENT_START); rlp.removeRule(RelativeLayout.ALIGN_PARENT_END);
+                  int m = (int) (32 * getResources().getDisplayMetrics().density); if (showOnLeft) { rlp.addRule(RelativeLayout.ALIGN_PARENT_START); rlp.setMargins(m, 0, 0, 0); } else { rlp.addRule(RelativeLayout.ALIGN_PARENT_END); rlp.setMargins(0, 0, m, 0); }
+                  verticalHudPill.setLayoutParams(rlp); verticalHudPill.setVisibility(View.VISIBLE); seekHudContainer.setVisibility(View.GONE); tvGestureHud.setVisibility(View.GONE);
+                  tvVerticalPercent.setText(pct + "%"); ivVerticalIcon.setImageResource(isVol ? R.drawable.ic_volume : R.drawable.ic_brightness);
+                  int trackH = verticalTrackBox.getHeight(); if (trackH <= 0) trackH = (int) (130 * getResources().getDisplayMetrics().density); ViewGroup.LayoutParams lp = verticalFillBar.getLayoutParams(); lp.height = Math.max(1, (int) (trackH * (pct / 100f))); verticalFillBar.setLayoutParams(lp);
+                  handler.postDelayed(hideHudRun, 700);
+              }
+              private void showSeekHud(long targetMs, long deltaMs) { handler.removeCallbacks(hideHudRun); seekHudContainer.setVisibility(View.VISIBLE); verticalHudPill.setVisibility(View.GONE); tvGestureHud.setVisibility(View.GONE); tvSeekTarget.setText(fmt(targetMs)); tvSeekDelta.setText("[" + (deltaMs >= 0 ? "+" : "-") + fmt(Math.abs(deltaMs)) + "]"); handler.postDelayed(hideHudRun, 800); }
+              private void showControls() { showSystemNavigationBar(); controlsOverlay.setVisibility(View.VISIBLE); scheduleHide(); }
+              private void showHud(String t) { handler.removeCallbacks(hideHudRun); tvGestureHud.setText(t); tvGestureHud.setVisibility(View.VISIBLE); verticalHudPill.setVisibility(View.GONE); seekHudContainer.setVisibility(View.GONE); handler.postDelayed(hideHudRun, 800); }
+              private void scheduleHide() { handler.removeCallbacks(hideRun); handler.postDelayed(hideRun, prefs.getAutoHideMs()); }
+              private String fmt(long ms) { if (ms <= 0) return "00:00"; long s = ms / 1000, hr = s / 3600, m = (s % 3600) / 60, sc = s % 60; return hr > 0 ? String.format(Locale.US, "%d:%02d:%02d", hr, m, sc) : String.format(Locale.US, "%02d:%02d", m, sc); }
+              private void saveCurrentPos() { if (mMediaPlayer != null && PlaylistHolder.currentList != null && PlaylistHolder.currentIndex >= 0 && PlaylistHolder.currentIndex < PlaylistHolder.currentList.size()) { VideoItem vi = PlaylistHolder.currentList.get(PlaylistHolder.currentIndex); if (!vi.isVaultItem && !vi.isNetworkItem && vi.path != null) prefs.savePosition(vi.path, mMediaPlayer.getTime()); } }
+              private void cleanupVaultPlay() { if (activeVaultItem != null) { vaultManager.reLockIfNeeded(activeVaultItem); activeVaultItem = null; } if (tempVaultFile != null && tempVaultFile.exists()) tempVaultFile.delete(); tempVaultFile = null; }
+              @Override protected void onPause() { super.onPause(); saveCurrentPos(); boolean pip = Build.VERSION.SDK_INT >= Build.VERSION_CODES.N && isInPictureInPictureMode(); if (!isBgPlay && !pip && mMediaPlayer != null && mMediaPlayer.isPlaying()) mMediaPlayer.pause(); }
+              @Override protected void onDestroy() { super.onDestroy(); handler.removeCallbacksAndMessages(null); saveCurrentPos(); if (mMediaPlayer != null) { mMediaPlayer.stop(); mMediaPlayer.detachViews(); mMediaPlayer.release(); mMediaPlayer = null; } if (mLibVLC != null) { mLibVLC.release(); mLibVLC = null; } cleanupVaultPlay(); }
+          }
+          EOF
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v6
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          gradle-version: '8.7'
+
+      - name: Accept Android Licenses
+        run: yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses || true
+
+      - name: Build Debug APK
+        run: gradle assembleDebug --no-daemon
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v7
+        with:
+          name: NexaPlay-APK
+          path: app/build/outputs/apk/debug/app-debug.apk
