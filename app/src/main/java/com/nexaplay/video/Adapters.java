@@ -3,6 +3,7 @@ package com.nexaplay.video;
 import android.content.ContentUris;
 import android.content.Context;
 import android.graphics.Bitmap;
+import android.graphics.Outline;
 import android.media.ThumbnailUtils;
 import android.os.Build;
 import android.os.Handler;
@@ -13,6 +14,7 @@ import android.util.Size;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.ViewOutlineProvider;
 import android.widget.ImageView;
 import android.widget.TextView;
 import androidx.annotation.NonNull;
@@ -43,12 +45,17 @@ class FolderAdapter extends RecyclerView.Adapter<FolderAdapter.VH> {
     @Override public void onBindViewHolder(@NonNull VH h, int pos) {
         FolderItem f = items.get(pos);
         h.tvName.setText(f.name);
-        h.tvCount.setText(f.videos.size() + (f.videos.size() == 1 ? " video" : " videos"));
+        long totalBytes = 0;
         boolean hasNew = false;
         for (VideoItem v : f.videos) {
-            if (v.isNew() && !prefs.isWatched(v.path)) { hasNew = true; break; }
+            totalBytes += v.size;
+            if (!hasNew && v.isNew() && !prefs.isWatched(v.path)) hasNew = true;
         }
-        h.tvName.setTextColor(hasNew ? 0xFF3B82F6 : 0xFFE5E7EB);
+        String countStr = f.videos.size() + (f.videos.size() == 1 ? " video" : " videos");
+        String sizeStr = formatSize(totalBytes);
+        h.tvCount.setText(sizeStr.isEmpty() ? countStr : countStr + " • " + sizeStr);
+        h.dotNew.setVisibility(hasNew ? View.VISIBLE : View.GONE);
+        h.tvName.setTextColor(hasNew ? 0xFF60A5FA : 0xFFF3F4F6);
         h.itemView.setOnClickListener(v -> listener.onClick(f));
         h.btnMore.setOnClickListener(v -> listener.onMore(f));
         h.itemView.setOnLongClickListener(v -> { listener.onMore(f); return true; });
@@ -56,14 +63,24 @@ class FolderAdapter extends RecyclerView.Adapter<FolderAdapter.VH> {
 
     @Override public int getItemCount() { return items.size(); }
 
+    private String formatSize(long bytes) {
+        if (bytes <= 0) return "";
+        double mb = bytes / (1024.0 * 1024.0);
+        if (mb >= 1024.0) return String.format(Locale.US, "%.1f GB", mb / 1024.0);
+        return String.format(Locale.US, "%d MB", Math.max(1, Math.round(mb)));
+    }
+
     static class VH extends RecyclerView.ViewHolder {
         TextView tvName, tvCount;
-        ImageView btnMore;
+        ImageView btnMore, ivFolderIcon;
+        View dotNew;
         VH(View v) {
             super(v);
             tvName = v.findViewById(R.id.tvFolderName);
             tvCount = v.findViewById(R.id.tvVideoCount);
             btnMore = v.findViewById(R.id.btnMoreFolder);
+            ivFolderIcon = v.findViewById(R.id.ivFolderIcon);
+            dotNew = v.findViewById(R.id.dotFolderNew);
         }
     }
 }
@@ -74,23 +91,26 @@ class VideoAdapter extends RecyclerView.Adapter<VideoAdapter.VH> {
     private final HashSet<String> selectedPaths;
     private final PrefsManager prefs;
     private final boolean pickerMode;
+    private final boolean isGrid;
     private final OnVideoAction listener;
-    private static final ExecutorService EXEC = Executors.newFixedThreadPool(2);
+    private static final ExecutorService EXEC = Executors.newFixedThreadPool(3);
     private final Handler main = new Handler(Looper.getMainLooper());
-    private static final LruCache<String, Bitmap> cache = new LruCache<String, Bitmap>(12 * 1024 * 1024) {
+    private static final LruCache<String, Bitmap> cache = new LruCache<String, Bitmap>(16 * 1024 * 1024) {
         @Override protected int sizeOf(String k, Bitmap v) { return v.getByteCount(); }
     };
 
-    VideoAdapter(ArrayList<VideoItem> items, HashSet<String> selected, PrefsManager prefs, boolean pickerMode, OnVideoAction l) {
+    VideoAdapter(ArrayList<VideoItem> items, HashSet<String> selected, PrefsManager prefs, boolean pickerMode, boolean isGrid, OnVideoAction l) {
         this.items = items;
         this.selectedPaths = selected;
         this.prefs = prefs;
         this.pickerMode = pickerMode;
+        this.isGrid = isGrid;
         this.listener = l;
     }
 
     @NonNull @Override public VH onCreateViewHolder(@NonNull ViewGroup p, int vt) {
-        return new VH(LayoutInflater.from(p.getContext()).inflate(R.layout.item_video, p, false));
+        int layout = isGrid ? R.layout.item_video_grid : R.layout.item_video;
+        return new VH(LayoutInflater.from(p.getContext()).inflate(layout, p, false));
     }
 
     @Override public void onBindViewHolder(@NonNull VH h, int pos) {
@@ -101,19 +121,50 @@ class VideoAdapter extends RecyclerView.Adapter<VideoAdapter.VH> {
         h.tvBadgeNew.setVisibility(item.isNew() && !item.isVaultItem && !prefs.isWatched(item.path) ? View.VISIBLE : View.GONE);
         h.tvBadgeSrt.setVisibility(item.hasSrt ? View.VISIBLE : View.GONE);
         h.tvBadge4k.setVisibility(item.is4K() ? View.VISIBLE : View.GONE);
+        if (h.ivFavStar != null) {
+            h.ivFavStar.setVisibility(!item.isVaultItem && item.path != null && prefs.isFavorite(item.path) ? View.VISIBLE : View.GONE);
+        }
+
+        if (h.tvThumbDuration != null) {
+            h.tvThumbDuration.setText(fmt(item.duration));
+            h.tvThumbDuration.setVisibility(item.duration > 0 ? View.VISIBLE : View.GONE);
+        }
+
         long saved = !item.isVaultItem && item.path != null ? prefs.getPosition(item.path) : 0;
+        String resTag = qualityTag(item.width, item.height);
+        String sizeTag = formatSize(item.size);
         if (saved > 1000 && item.duration > 0) {
-            h.tvMeta.setText(fmt(saved) + "/" + fmt(item.duration));
+            h.tvMeta.setText(fmt(saved) + " / " + fmt(item.duration) + (sizeTag.isEmpty() ? "" : " • " + sizeTag));
             h.thumbProgressTrack.setVisibility(View.VISIBLE);
-            int tw = (int) (110 * h.itemView.getResources().getDisplayMetrics().density);
-            ViewGroup.LayoutParams lp = h.thumbProgressFill.getLayoutParams();
-            lp.width = Math.max(4, (int) (tw * Math.min(1f, saved / (float) item.duration)));
-            h.thumbProgressFill.setLayoutParams(lp);
+            final float ratio = Math.min(1f, saved / (float) item.duration);
+            h.thumbProgressTrack.post(() -> {
+                int tw = h.thumbProgressTrack.getWidth();
+                if (tw <= 0) tw = (int) (124 * h.itemView.getResources().getDisplayMetrics().density);
+                ViewGroup.LayoutParams lp = h.thumbProgressFill.getLayoutParams();
+                lp.width = Math.max(6, (int) (tw * ratio));
+                h.thumbProgressFill.setLayoutParams(lp);
+            });
         } else {
-            h.tvMeta.setText(item.isVaultItem ? "Encrypted • " + fmt(item.duration) : fmt(item.duration));
+            StringBuilder meta = new StringBuilder();
+            if (item.isVaultItem) meta.append("Encrypted");
+            if (!resTag.isEmpty()) {
+                if (meta.length() > 0) meta.append(" • ");
+                meta.append(resTag);
+            }
+            if (!sizeTag.isEmpty()) {
+                if (meta.length() > 0) meta.append(" • ");
+                meta.append(sizeTag);
+            }
+            if (meta.length() == 0) meta.append(fmt(item.duration));
+            h.tvMeta.setText(meta.toString());
             h.thumbProgressTrack.setVisibility(View.GONE);
         }
-        h.root.setBackgroundColor(selectedPaths.contains(item.path) ? 0xFF1C2B45 : 0x00000000);
+
+        if (selectedPaths.contains(item.path)) {
+            h.root.setBackgroundColor(0xFF1A2842);
+        } else {
+            h.root.setBackgroundResource(R.drawable.bg_card_dark);
+        }
         h.btnMore.setVisibility(pickerMode ? View.GONE : View.VISIBLE);
         h.ivThumb.setImageBitmap(null);
         h.ivThumb.setTag(item.path);
@@ -125,11 +176,11 @@ class VideoAdapter extends RecyclerView.Adapter<VideoAdapter.VH> {
                 Bitmap b = null;
                 try {
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && item.id != null) {
-                        b = appCtx.getContentResolver().loadThumbnail(ContentUris.withAppendedId(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, Long.parseLong(item.id)), new Size(320, 180), null);
+                        b = appCtx.getContentResolver().loadThumbnail(ContentUris.withAppendedId(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, Long.parseLong(item.id)), new Size(360, 204), null);
                     }
                 } catch (Exception ignored) {}
                 if (b == null) try {
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) b = ThumbnailUtils.createVideoThumbnail(new File(item.path), new Size(320, 180), null);
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) b = ThumbnailUtils.createVideoThumbnail(new File(item.path), new Size(360, 204), null);
                     else b = ThumbnailUtils.createVideoThumbnail(item.path, MediaStore.Images.Thumbnails.MINI_KIND);
                 } catch (Exception ignored) {}
                 if (b != null) {
@@ -152,6 +203,22 @@ class VideoAdapter extends RecyclerView.Adapter<VideoAdapter.VH> {
 
     @Override public int getItemCount() { return items.size(); }
 
+    private String qualityTag(int w, int h) {
+        int m = Math.min(w, h);
+        if (m >= 2100 || w >= 3800) return "4K";
+        if (m >= 1080) return "1080p";
+        if (m >= 720) return "720p";
+        if (m >= 480) return "480p";
+        return "";
+    }
+
+    private String formatSize(long bytes) {
+        if (bytes <= 0) return "";
+        double mb = bytes / (1024.0 * 1024.0);
+        if (mb >= 1024.0) return String.format(Locale.US, "%.1f GB", mb / 1024.0);
+        return String.format(Locale.US, "%d MB", Math.max(1, Math.round(mb)));
+    }
+
     private String fmt(long ms) {
         if (ms <= 0) return "00:00";
         long s = ms / 1000, hr = s / 3600, m = (s % 3600) / 60, sc = s % 60;
@@ -159,12 +226,22 @@ class VideoAdapter extends RecyclerView.Adapter<VideoAdapter.VH> {
     }
 
     static class VH extends RecyclerView.ViewHolder {
-        View root, thumbProgressTrack, thumbProgressFill;
-        ImageView ivThumb, btnMore;
-        TextView tvTitle, tvBadgeNew, tvBadgeSrt, tvBadge4k, tvMeta;
+        View root, thumbProgressTrack, thumbProgressFill, thumbContainer;
+        ImageView ivThumb, btnMore, ivFavStar;
+        TextView tvTitle, tvBadgeNew, tvBadgeSrt, tvBadge4k, tvMeta, tvThumbDuration;
         VH(View v) {
             super(v);
             root = v.findViewById(R.id.videoRowRoot);
+            thumbContainer = v.findViewById(R.id.thumbContainer);
+            if (thumbContainer != null) {
+                final float radius = 8f * v.getResources().getDisplayMetrics().density;
+                thumbContainer.setOutlineProvider(new ViewOutlineProvider() {
+                    @Override public void getOutline(View view, Outline outline) {
+                        outline.setRoundRect(0, 0, view.getWidth(), view.getHeight(), radius);
+                    }
+                });
+                thumbContainer.setClipToOutline(true);
+            }
             ivThumb = v.findViewById(R.id.ivThumb);
             btnMore = v.findViewById(R.id.btnMoreVideo);
             tvTitle = v.findViewById(R.id.tvVideoTitle);
@@ -172,6 +249,8 @@ class VideoAdapter extends RecyclerView.Adapter<VideoAdapter.VH> {
             tvBadgeSrt = v.findViewById(R.id.tvBadgeSrt);
             tvBadge4k = v.findViewById(R.id.tvBadge4k);
             tvMeta = v.findViewById(R.id.tvVideoMeta);
+            tvThumbDuration = v.findViewById(R.id.tvThumbDuration);
+            ivFavStar = v.findViewById(R.id.ivFavStar);
             thumbProgressTrack = v.findViewById(R.id.thumbProgressTrack);
             thumbProgressFill = v.findViewById(R.id.thumbProgressFill);
         }

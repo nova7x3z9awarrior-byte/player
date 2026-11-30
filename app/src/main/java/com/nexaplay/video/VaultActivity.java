@@ -25,6 +25,10 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.biometric.BiometricManager;
 import androidx.biometric.BiometricPrompt;
 import androidx.core.content.ContextCompat;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowCompat;
+import androidx.core.view.WindowInsetsCompat;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 import com.google.android.material.floatingactionbutton.FloatingActionButton;
@@ -51,7 +55,15 @@ public class VaultActivity extends AppCompatActivity {
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
+        WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
         setContentView(R.layout.activity_vault);
+        View root = findViewById(R.id.vaultRoot);
+        ViewCompat.setOnApplyWindowInsetsListener(root, (v, insets) -> {
+            Insets sys = insets.getInsets(WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout());
+            v.setPadding(sys.left, sys.top, sys.right, sys.bottom);
+            return insets;
+        });
+
         vault = new VaultManager(this);
         prefs = new PrefsManager(this);
         pinArea = findViewById(R.id.pinArea);
@@ -89,10 +101,11 @@ public class VaultActivity extends AppCompatActivity {
         btnConfirmEncrypt.setOnClickListener(v -> encryptSelected());
         buildKeypad();
         if (!vault.hasPin()) {
-            pinMode = "create"; tvPinPrompt.setText("Create PIN"); btnForgotPin.setVisibility(View.GONE);
+            pinMode = "create"; tvPinPrompt.setText("Create 4-Digit PIN"); btnForgotPin.setVisibility(View.GONE);
         } else {
             pinMode = "unlock"; tvPinPrompt.setText("Enter PIN"); tryBiometric(false);
         }
+        updateBoxes();
     }
 
     private void tryBiometric(boolean resetOnAuth) {
@@ -115,10 +128,18 @@ public class VaultActivity extends AppCompatActivity {
             LinearLayout r = new LinearLayout(this);
             for (String k : row) {
                 TextView t = new TextView(this);
-                t.setText(k); t.setTextSize(20); t.setTextColor(Color.WHITE); t.setTypeface(Typeface.DEFAULT_BOLD); t.setGravity(Gravity.CENTER);
-                GradientDrawable gd = new GradientDrawable(); gd.setColor(0xFF181A20); gd.setCornerRadius(12 * d); t.setBackground(gd);
-                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, (int)(50 * d), 1f);
-                lp.setMargins((int)(5 * d), (int)(4 * d), (int)(5 * d), (int)(4 * d));
+                t.setText(k);
+                t.setTextSize(k.equals("C") ? 16 : 20);
+                t.setTextColor(k.equals("⌫") ? 0xFF60A5FA : k.equals("C") ? 0xFF9CA3AF : Color.WHITE);
+                t.setTypeface(Typeface.DEFAULT_BOLD);
+                t.setGravity(Gravity.CENTER);
+                GradientDrawable gd = new GradientDrawable();
+                gd.setColor(0xFF151822);
+                gd.setCornerRadius(14 * d);
+                gd.setStroke((int) d, 0xFF232939);
+                t.setBackground(gd);
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, (int)(54 * d), 1f);
+                lp.setMargins((int)(5 * d), (int)(5 * d), (int)(5 * d), (int)(5 * d));
                 t.setOnClickListener(v -> onKey(k));
                 r.addView(t, lp);
             }
@@ -144,7 +165,14 @@ public class VaultActivity extends AppCompatActivity {
         }
     }
 
-    private void updateBoxes() { for (int i = 0; i < 4; i++) boxes[i].setText(i < entered.length() ? "●" : ""); }
+    private void updateBoxes() {
+        for (int i = 0; i < 4; i++) {
+            boolean filled = i < entered.length();
+            boxes[i].setText(filled ? "●" : "");
+            boxes[i].setBackgroundResource(filled || i == entered.length() ? R.drawable.bg_pin_box_active : R.drawable.bg_pin_box);
+        }
+    }
+
     private void unlockSuccess() { unlocked = true; pinArea.setVisibility(View.GONE); vaultContentArea.setVisibility(View.VISIBLE); renderVaultView(); }
 
     private void renderVaultView() {
@@ -164,7 +192,7 @@ public class VaultActivity extends AppCompatActivity {
                 tvVaultEmpty.setVisibility(openPickerFolder.videos.isEmpty() ? View.VISIBLE : View.GONE);
                 btnConfirmEncrypt.setVisibility(View.VISIBLE);
                 btnConfirmEncrypt.setText("Encrypt Selected (" + pickedPaths.size() + ")");
-                recycler.setAdapter(new VideoAdapter(openPickerFolder.videos, pickedPaths, prefs, true, new VideoAdapter.OnVideoAction() {
+                recycler.setAdapter(new VideoAdapter(openPickerFolder.videos, pickedPaths, prefs, true, false, new VideoAdapter.OnVideoAction() {
                     @Override public void onPlay(int pos) {}
                     @Override public void onMore(VideoItem item) {}
                     @Override public void onToggleSelect(VideoItem item) {
@@ -182,7 +210,7 @@ public class VaultActivity extends AppCompatActivity {
         vaultVideos.clear();
         vaultVideos.addAll(vault.getVaultVideos());
         tvVaultEmpty.setVisibility(vaultVideos.isEmpty() ? View.VISIBLE : View.GONE);
-        recycler.setAdapter(new VideoAdapter(vaultVideos, new HashSet<>(), prefs, false, new VideoAdapter.OnVideoAction() {
+        recycler.setAdapter(new VideoAdapter(vaultVideos, new HashSet<>(), prefs, false, false, new VideoAdapter.OnVideoAction() {
             @Override public void onPlay(int pos) {
                 PlaylistHolder.currentList = new ArrayList<>(vaultVideos);
                 PlaylistHolder.currentIndex = pos;

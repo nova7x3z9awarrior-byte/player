@@ -1,7 +1,94 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="wrap_content" android:background="@drawable/bg_dialog_rounded" android:orientation="vertical" android:padding="16dp">
-    <TextView android:id="@+id/tvDialogTitle" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Subtitle" android:textColor="#FFFFFF" android:textSize="18sp" android:textStyle="bold" />
-    <LinearLayout android:id="@+id/rowOpenExternal" android:layout_width="match_parent" android:layout_height="40dp" android:layout_marginTop="10dp" android:gravity="center_vertical" android:orientation="horizontal"><ImageView android:layout_width="20dp" android:layout_height="20dp" android:src="@drawable/ic_folder_outline" /><TextView android:id="@+id/tvOpenExternal" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="12dp" android:text="Open" android:textColor="#FFFFFF" android:textSize="14sp" /></LinearLayout>
-    <ScrollView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:background="@drawable/bg_dialog_border" android:padding="6dp"><LinearLayout android:id="@+id/trackListContainer" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" /></ScrollView>
-    <LinearLayout android:id="@+id/rowTrackSettings" android:layout_width="match_parent" android:layout_height="42dp" android:layout_marginTop="8dp" android:gravity="center_vertical" android:orientation="horizontal"><ImageView android:layout_width="18dp" android:layout_height="18dp" android:src="@drawable/ic_settings" /><TextView android:id="@+id/tvTrackSettings" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginStart="12dp" android:layout_weight="1" android:text="Settings" android:textColor="#FFFFFF" android:textSize="14sp" /><TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="▼" android:textColor="#CCCCCC" android:textSize="11sp" /></LinearLayout>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@drawable/bg_dialog_rounded"
+    android:orientation="vertical"
+    android:padding="18dp">
+
+    <TextView
+        android:id="@+id/tvDialogTitle"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="Subtitle"
+        android:textColor="#F3F4F6"
+        android:textSize="18sp"
+        android:textStyle="bold" />
+
+    <LinearLayout
+        android:id="@+id/rowOpenExternal"
+        android:layout_width="match_parent"
+        android:layout_height="44dp"
+        android:layout_marginTop="10dp"
+        android:background="@drawable/bg_card_dark"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingHorizontal="12dp">
+
+        <ImageView
+            android:layout_width="18dp"
+            android:layout_height="18dp"
+            android:contentDescription="@null"
+            android:src="@drawable/ic_folder_outline"
+            app:tint="#60A5FA" />
+
+        <TextView
+            android:id="@+id/tvOpenExternal"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="10dp"
+            android:text="Open subtitle file..."
+            android:textColor="#60A5FA"
+            android:textSize="13.5sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="10dp"
+        android:background="@drawable/bg_dialog_border"
+        android:padding="8dp">
+
+        <LinearLayout
+            android:id="@+id/trackListContainer"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical" />
+    </ScrollView>
+
+    <LinearLayout
+        android:id="@+id/rowTrackSettings"
+        android:layout_width="match_parent"
+        android:layout_height="44dp"
+        android:layout_marginTop="10dp"
+        android:background="@drawable/bg_card_dark"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingHorizontal="12dp">
+
+        <ImageView
+            android:layout_width="18dp"
+            android:layout_height="18dp"
+            android:contentDescription="@null"
+            android:src="@drawable/ic_settings"
+            app:tint="#9CA3AF" />
+
+        <TextView
+            android:id="@+id/tvTrackSettings"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="10dp"
+            android:layout_weight="1"
+            android:text="Sync &amp; Advanced Settings"
+            android:textColor="#E5E7EB"
+            android:textSize="13.5sp" />
+
+        <ImageView
+            android:layout_width="16dp"
+            android:layout_height="16dp"
+            android:contentDescription="@null"
+            android:src="@drawable/ic_chevron_right" />
+    </LinearLayout>
 </LinearLayout>

@@ -124,12 +124,58 @@
         android:layout_height="wrap_content"
         android:layout_centerHorizontal="true"
         android:layout_marginTop="28dp"
-        android:background="#CC000000"
+        android:background="@drawable/bg_duration_pill"
+        android:paddingHorizontal="14dp"
+        android:paddingVertical="5dp"
+        android:text="2X Fast Play"
+        android:textColor="#60A5FA"
+        android:textSize="12sp"
+        android:textStyle="bold"
+        android:visibility="gone" />
+
+    <TextView
+        android:id="@+id/tvAbBadge"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_centerHorizontal="true"
+        android:layout_marginTop="58dp"
+        android:background="@drawable/bg_duration_pill"
         android:paddingHorizontal="12dp"
         android:paddingVertical="4dp"
-        android:text="2X Fast Play"
-        android:textColor="#64B5F6"
-        android:textSize="12sp"
+        android:textColor="#60A5FA"
+        android:textSize="11.5sp"
+        android:textStyle="bold"
+        android:visibility="gone" />
+
+    <TextView
+        android:id="@+id/tvLeftSeekHud"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_alignParentStart="true"
+        android:layout_centerVertical="true"
+        android:layout_marginStart="42dp"
+        android:background="@drawable/bg_vertical_hud"
+        android:paddingHorizontal="16dp"
+        android:paddingVertical="10dp"
+        android:text="-10s"
+        android:textColor="#FFFFFF"
+        android:textSize="15sp"
+        android:textStyle="bold"
+        android:visibility="gone" />
+
+    <TextView
+        android:id="@+id/tvRightSeekHud"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_alignParentEnd="true"
+        android:layout_centerVertical="true"
+        android:layout_marginEnd="42dp"
+        android:background="@drawable/bg_vertical_hud"
+        android:paddingHorizontal="16dp"
+        android:paddingVertical="10dp"
+        android:text="+10s"
+        android:textColor="#FFFFFF"
+        android:textSize="15sp"
         android:textStyle="bold"
         android:visibility="gone" />
 

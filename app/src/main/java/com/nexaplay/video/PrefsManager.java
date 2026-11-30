@@ -27,12 +27,14 @@ public class PrefsManager {
     public boolean isSortAsc() { return p.getBoolean("sort_asc", true); }
     public void setSort(int m, boolean asc) { p.edit().putInt("sort_mode", m).putBoolean("sort_asc", asc).apply(); }
     public float getDefaultSpeed() { return p.getFloat("def_speed", 1.0f); }
+    public void setDefaultSpeed(float s) { p.edit().putFloat("def_speed", s).apply(); }
     public boolean isResumeEnabled() { return p.getBoolean("resume_play", true); }
     public boolean isAutoNext() { return p.getBoolean("auto_next", true); }
     public int getSeekSec() { return p.getInt("seek_sec", 10); }
     public int getSwipeSeekSpanSec() { return p.getInt("swipe_span_sec", 180); }
     public int getAutoHideMs() { return p.getInt("autohide_ms", 4000); }
     public int getDecoderMode() { return p.getInt("decoder_mode", 0); }
+    public void setDecoderMode(int d) { p.edit().putInt("decoder_mode", d).apply(); }
     public boolean isBgAudioDefault() { return p.getBoolean("bg_audio", false); }
     public boolean isAudioFocus() { return p.getBoolean("audio_focus", true); }
     public boolean isStereoMono() { return p.getBoolean("mono_audio", false); }
@@ -103,8 +105,38 @@ public class PrefsManager {
             JSONObject obj = new JSONObject(p.getString("playlists", "{}"));
             JSONArray arr = obj.optJSONArray(name);
             if (arr == null) arr = new JSONArray();
-            for (VideoItem v : items) arr.put(v.path);
+            HashSet<String> existing = new HashSet<>();
+            for (int i = 0; i < arr.length(); i++) existing.add(arr.getString(i));
+            for (VideoItem v : items) {
+                if (v.path != null && !existing.contains(v.path)) {
+                    arr.put(v.path);
+                    existing.add(v.path);
+                }
+            }
             obj.put(name, arr);
+            p.edit().putString("playlists", obj.toString()).apply();
+        } catch (Exception ignored) {}
+    }
+
+    public void deletePlaylist(String name) {
+        try {
+            JSONObject obj = new JSONObject(p.getString("playlists", "{}"));
+            obj.remove(name);
+            p.edit().putString("playlists", obj.toString()).apply();
+        } catch (Exception ignored) {}
+    }
+
+    public void removeFromPlaylist(String name, String path) {
+        try {
+            JSONObject obj = new JSONObject(p.getString("playlists", "{}"));
+            JSONArray arr = obj.optJSONArray(name);
+            if (arr == null) return;
+            JSONArray next = new JSONArray();
+            for (int i = 0; i < arr.length(); i++) {
+                String val = arr.getString(i);
+                if (!val.equals(path)) next.put(val);
+            }
+            obj.put(name, next);
             p.edit().putString("playlists", obj.toString()).apply();
         } catch (Exception ignored) {}
     }

@@ -32,6 +32,10 @@ import androidx.appcompat.app.AppCompatDelegate;
 import androidx.appcompat.widget.SearchView;
 import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowCompat;
+import androidx.core.view.WindowInsetsCompat;
 import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
@@ -45,17 +49,18 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.Locale;
 import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 public class MainActivity extends AppCompatActivity {
     private RecyclerView recyclerView;
-    private TextView tvTopTitle, tvEmpty, tvSelectedCount, tvAllFoldersDrop, tvResumeTitle, tvNavVideo, tvNavSettings;
-    private ImageView btnBackMain, ivBrandLogo, btnViewToggle, ivNavVideo, ivNavSettings;
+    private TextView tvTopTitle, tvEmpty, tvSelectedCount, tvAllFoldersDrop, tvResumeTitle, tvNavVideo, tvNavSettings, tvCountSummary, tvStatsSummary, btnEmptyAction, tvChipAll;
+    private ImageView btnBackMain, ivBrandLogo, btnViewToggle, ivNavVideo, ivNavSettings, btnStream;
     private SearchView searchView;
-    private LinearLayout multiSelectBar, settingsTabPanel, fabResumePill;
-    private View chipBar, subFilterBar;
+    private LinearLayout multiSelectBar, fabResumePill, emptyContainer, chipAll, chipRecent, chipFavs, chipPlaylist;
+    private View chipBar, subFilterBar, mainRoot, settingsTabPanel;
     private PrefsManager prefs;
     private VaultManager vaultManager;
     private final ExecutorService scanExec = Executors.newSingleThreadExecutor();
@@ -88,20 +93,32 @@ public class MainActivity extends AppCompatActivity {
         int m = prefs.getThemeMode();
         AppCompatDelegate.setDefaultNightMode(m == 1 ? AppCompatDelegate.MODE_NIGHT_NO : m == 2 ? AppCompatDelegate.MODE_NIGHT_YES : AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM);
         super.onCreate(savedInstanceState);
+        WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
         setContentView(R.layout.activity_main);
         vaultManager = new VaultManager(this);
 
+        mainRoot = findViewById(R.id.mainRoot);
         recyclerView = findViewById(R.id.recyclerView);
         tvTopTitle = findViewById(R.id.tvTopTitle);
         tvEmpty = findViewById(R.id.tvEmpty);
+        emptyContainer = findViewById(R.id.emptyContainer);
+        btnEmptyAction = findViewById(R.id.btnEmptyAction);
         tvSelectedCount = findViewById(R.id.tvSelectedCount);
+        tvCountSummary = findViewById(R.id.tvCountSummary);
+        tvStatsSummary = findViewById(R.id.tvStatsSummary);
         btnBackMain = findViewById(R.id.btnBackMain);
         ivBrandLogo = findViewById(R.id.ivBrandLogo);
+        btnStream = findViewById(R.id.btnStream);
         searchView = findViewById(R.id.searchView);
         multiSelectBar = findViewById(R.id.multiSelectBar);
         settingsTabPanel = findViewById(R.id.settingsTabPanel);
         chipBar = findViewById(R.id.chipBar);
         subFilterBar = findViewById(R.id.subFilterBar);
+        chipAll = findViewById(R.id.chipAll);
+        tvChipAll = findViewById(R.id.tvChipAll);
+        chipRecent = findViewById(R.id.chipRecent);
+        chipFavs = findViewById(R.id.chipFavs);
+        chipPlaylist = findViewById(R.id.chipPlaylist);
         tvAllFoldersDrop = findViewById(R.id.tvAllFoldersDrop);
         btnViewToggle = findViewById(R.id.btnViewToggle);
         fabResumePill = findViewById(R.id.fabResumePill);
@@ -111,13 +128,25 @@ public class MainActivity extends AppCompatActivity {
         tvNavVideo = findViewById(R.id.tvNavVideo);
         tvNavSettings = findViewById(R.id.tvNavSettings);
 
+        ViewCompat.setOnApplyWindowInsetsListener(mainRoot, (v, insets) -> {
+            Insets sys = insets.getInsets(WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout());
+            v.setPadding(sys.left, sys.top, sys.right, sys.bottom);
+            return insets;
+        });
+
         btnBackMain.setOnClickListener(v -> { closeSearch(); openFolder = null; category = 0; renderLocal(); });
         btnViewToggle.setOnClickListener(v -> {
             prefs.setGridView(!prefs.isGridView());
-            updateLayoutManager();
-            if (recyclerView.getAdapter() != null) recyclerView.getAdapter().notifyDataSetChanged();
+            renderLocal();
         });
         findViewById(R.id.btnSort).setOnClickListener(v -> showSortSheet());
+        findViewById(R.id.btnRefresh).setOnClickListener(v -> {
+            markLibraryDirty();
+            loadVideos(false);
+            Toast.makeText(this, "Refreshing library...", Toast.LENGTH_SHORT).show();
+        });
+        btnStream.setOnClickListener(v -> promptNetworkUrl());
+        btnEmptyAction.setOnClickListener(v -> promptNetworkUrl());
         findViewById(R.id.btnSearch).setOnClickListener(v -> {
             if (searchView.getVisibility() == View.VISIBLE) closeSearch();
             else { searchHasText = false; searchView.setVisibility(View.VISIBLE); searchView.setIconified(false); searchView.requestFocus(); }
@@ -130,12 +159,16 @@ public class MainActivity extends AppCompatActivity {
             pm.setOnMenuItemClickListener(mi -> { category = mi.getItemId(); openFolder = null; renderLocal(); return true; });
             pm.show();
         });
-        findViewById(R.id.chipRecent).setOnClickListener(v -> { closeSearch(); category = 2; openFolder = null; renderLocal(); });
+
+        chipAll.setOnClickListener(v -> { closeSearch(); category = 0; openFolder = null; renderLocal(); });
+        chipRecent.setOnClickListener(v -> { closeSearch(); category = 2; openFolder = null; renderLocal(); });
         findViewById(R.id.chipPrivate).setOnClickListener(v -> startActivity(new Intent(this, VaultActivity.class)));
-        findViewById(R.id.chipFavs).setOnClickListener(v -> { closeSearch(); category = 3; openFolder = null; renderLocal(); });
-        findViewById(R.id.chipPlaylist).setOnClickListener(v -> openPlaylistPicker());
+        chipFavs.setOnClickListener(v -> { closeSearch(); category = 3; openFolder = null; renderLocal(); });
+        chipPlaylist.setOnClickListener(v -> openPlaylistPicker());
         findViewById(R.id.btnTabVault).setOnClickListener(v -> startActivity(new Intent(this, VaultActivity.class)));
+        findViewById(R.id.btnTabStream).setOnClickListener(v -> promptNetworkUrl());
         findViewById(R.id.btnTabSettings).setOnClickListener(v -> startActivity(new Intent(this, SettingsActivity.class)));
+
         searchView.setOnQueryTextListener(new SearchView.OnQueryTextListener() {
             @Override public boolean onQueryTextSubmit(String q) { filterList(q); return true; }
             @Override public boolean onQueryTextChange(String q) {
@@ -161,15 +194,17 @@ public class MainActivity extends AppCompatActivity {
 
     private void showTopMoreMenu(View v) {
         PopupMenu pm = new PopupMenu(this, v);
-        pm.getMenu().add(0, 1, 0, "Select");
-        pm.getMenu().add(0, 2, 1, "Refresh");
-        pm.getMenu().add(0, 3, 2, "Network Stream");
+        pm.getMenu().add(0, 1, 0, "Select videos");
+        pm.getMenu().add(0, 2, 1, "Refresh library");
+        pm.getMenu().add(0, 3, 2, "Network stream");
+        pm.getMenu().add(0, 4, 3, "Settings");
         pm.setOnMenuItemClickListener(m -> {
             if (m.getItemId() == 1) {
                 if (openFolder == null && category == 0) { category = 1; renderLocal(); }
                 if (!filteredVideos.isEmpty()) { selectedPaths.add(filteredVideos.get(0).path); updateBatchBar(); }
             } else if (m.getItemId() == 2) { markLibraryDirty(); loadVideos(false); }
             else if (m.getItemId() == 3) promptNetworkUrl();
+            else if (m.getItemId() == 4) startActivity(new Intent(this, SettingsActivity.class));
             return true;
         });
         pm.show();
@@ -177,10 +212,52 @@ public class MainActivity extends AppCompatActivity {
 
     private void openPlaylistPicker() {
         ArrayList<String> names = prefs.getPlaylistNames();
-        if (names.isEmpty()) { Toast.makeText(this, "No playlists yet", Toast.LENGTH_SHORT).show(); return; }
+        AlertDialog.Builder b = new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert);
+        b.setTitle("Playlists");
+        if (names.isEmpty()) {
+            b.setMessage("No playlists yet. Create a playlist or add videos from any video's menu.");
+        } else {
+            b.setItems(names.toArray(new String[0]), (d, w) -> {
+                activePlaylist = names.get(w);
+                category = 4;
+                openFolder = null;
+                renderLocal();
+            });
+            b.setNeutralButton("Manage", (d, w) -> managePlaylistsDialog(names));
+        }
+        b.setPositiveButton("New Playlist", (d, w) -> {
+            EditText et = new EditText(this);
+            et.setHint("Playlist name");
+            et.setTextColor(Color.WHITE);
+            et.setHintTextColor(0xFF888888);
+            new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                    .setTitle("Create Playlist").setView(et)
+                    .setPositiveButton("Create", (d2, w2) -> {
+                        String n = et.getText().toString().trim();
+                        if (!n.isEmpty()) {
+                            prefs.addToPlaylist(n, new ArrayList<>());
+                            activePlaylist = n;
+                            category = 4;
+                            openFolder = null;
+                            renderLocal();
+                        }
+                    }).setNegativeButton("Cancel", null).show();
+        });
+        b.setNegativeButton("Close", null);
+        b.show();
+    }
+
+    private void managePlaylistsDialog(ArrayList<String> names) {
         new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
-                .setTitle("My Playlists")
-                .setItems(names.toArray(new String[0]), (d, w) -> { activePlaylist = names.get(w); category = 4; openFolder = null; renderLocal(); })
+                .setTitle("Delete Playlist")
+                .setItems(names.toArray(new String[0]), (d, w) -> {
+                    String victim = names.get(w);
+                    prefs.deletePlaylist(victim);
+                    if (victim.equals(activePlaylist)) { activePlaylist = null; category = 0; }
+                    renderLocal();
+                    Toast.makeText(this, "Deleted " + victim, Toast.LENGTH_SHORT).show();
+                })
+                .setNegativeButton("Cancel", null)
                 .show();
     }
 
@@ -197,6 +274,7 @@ public class MainActivity extends AppCompatActivity {
     @Override protected void onResume() {
         super.onResume();
         tvResumeTitle.setText(prefs.getLastTitle());
+        updateStatsLabel();
         if (hasPerm() && !libraryLoaded) loadVideos(false);
         else if (recyclerView.getAdapter() != null) recyclerView.getAdapter().notifyDataSetChanged();
     }
@@ -204,9 +282,11 @@ public class MainActivity extends AppCompatActivity {
     @Override protected void onDestroy() { super.onDestroy(); scanExec.shutdownNow(); }
 
     private void updateLayoutManager() {
-        boolean g = prefs.isGridView();
+        boolean isShowingFolders = (openFolder == null && category == 0);
+        boolean g = !isShowingFolders && prefs.isGridView();
         recyclerView.setLayoutManager(g ? new GridLayoutManager(this, 2) : new LinearLayoutManager(this));
-        btnViewToggle.setImageResource(g ? R.drawable.ic_grid : R.drawable.ic_list);
+        btnViewToggle.setImageResource(prefs.isGridView() ? R.drawable.ic_grid : R.drawable.ic_list);
+        btnViewToggle.setVisibility(isShowingFolders ? View.GONE : View.VISIBLE);
     }
 
     private boolean hasPerm() {
@@ -228,7 +308,10 @@ public class MainActivity extends AppCompatActivity {
     private void loadVideos(boolean silent) {
         if (scanRunning || isFinishing()) return;
         scanRunning = true;
-        if (!silent && !libraryLoaded) { tvEmpty.setText("Scanning videos..."); tvEmpty.setVisibility(View.VISIBLE); }
+        if (!silent && !libraryLoaded) {
+            tvEmpty.setText("Scanning device videos...");
+            emptyContainer.setVisibility(View.VISIBLE);
+        }
         scanExec.execute(() -> {
             ArrayList<VideoItem> scannedV = new ArrayList<>();
             LinkedHashMap<String, FolderItem> map = new LinkedHashMap<>();
@@ -271,6 +354,7 @@ public class MainActivity extends AppCompatActivity {
                     allFolders.clear(); allFolders.addAll(scannedF);
                     synchronized (cachedFolders) { cachedVideos.clear(); cachedVideos.addAll(scannedV); cachedFolders.clear(); cachedFolders.addAll(scannedF); }
                     libraryLoaded = true;
+                    updateStatsLabel();
                     if (navMode == 0) renderLocal();
                 }
             });
@@ -316,6 +400,20 @@ public class MainActivity extends AppCompatActivity {
         } catch (Exception ignored) {}
     }
 
+    private void updateChipStates() {
+        chipAll.setBackgroundResource(category == 0 || category == 1 ? R.drawable.bg_chip_active : R.drawable.bg_chip_pill);
+        tvChipAll.setTextColor(category == 0 || category == 1 ? Color.WHITE : 0xFFE5E7EB);
+        chipRecent.setBackgroundResource(category == 2 ? R.drawable.bg_chip_active : R.drawable.bg_chip_pill);
+        chipFavs.setBackgroundResource(category == 3 ? R.drawable.bg_chip_active : R.drawable.bg_chip_pill);
+        chipPlaylist.setBackgroundResource(category == 4 ? R.drawable.bg_chip_active : R.drawable.bg_chip_pill);
+    }
+
+    private void updateStatsLabel() {
+        if (tvStatsSummary == null) return;
+        String dec = new String[]{"Auto", "HW", "HW+", "SW"}[Math.max(0, Math.min(3, prefs.getDecoderMode()))];
+        tvStatsSummary.setText(String.format(Locale.US, "%d videos • %d folders • %s Decoder", allVideos.size(), allFolders.size(), dec));
+    }
+
     private void renderLocal() {
         navMode = 0;
         settingsTabPanel.setVisibility(View.GONE);
@@ -324,29 +422,65 @@ public class MainActivity extends AppCompatActivity {
         ivNavSettings.setBackgroundResource(0);
         tvNavVideo.setTextColor(Color.WHITE);
         tvNavSettings.setTextColor(0xFF9CA3AF);
+
         boolean isHome = (openFolder == null && (category == 0 || category == 1));
         chipBar.setVisibility(isHome ? View.VISIBLE : View.GONE);
         subFilterBar.setVisibility(View.VISIBLE);
         tvAllFoldersDrop.setVisibility(isHome ? View.VISIBLE : View.GONE);
         tvAllFoldersDrop.setText(category == 1 ? "All videos  ▾" : "All folders  ▾");
-        fabResumePill.setVisibility(View.VISIBLE);
+        fabResumePill.setVisibility(prefs.getHistoryPaths().length > 0 ? View.VISIBLE : View.GONE);
         tvResumeTitle.setText(prefs.getLastTitle());
         findViewById(R.id.btnSearch).setVisibility(View.VISIBLE);
+        btnStream.setVisibility(View.VISIBLE);
+
+        updateChipStates();
         updateLayoutManager();
+
         if (openFolder != null) {
             for (FolderItem f : allFolders) if (f.name.equals(openFolder.name)) { openFolder = f; break; }
-            btnBackMain.setVisibility(View.VISIBLE); ivBrandLogo.setVisibility(View.GONE);
-            tvTopTitle.setText(openFolder.name); tvTopTitle.setTextColor(Color.WHITE);
-            currentVideos.clear(); currentVideos.addAll(openFolder.videos); showVideoList();
+            btnBackMain.setVisibility(View.VISIBLE);
+            ivBrandLogo.setVisibility(View.GONE);
+            tvTopTitle.setText(openFolder.name);
+            tvTopTitle.setTextColor(Color.WHITE);
+            currentVideos.clear(); currentVideos.addAll(openFolder.videos);
+            showVideoList();
             return;
         }
-        if (category > 1) { btnBackMain.setVisibility(View.VISIBLE); ivBrandLogo.setVisibility(View.GONE); tvTopTitle.setTextColor(Color.WHITE); }
-        else { btnBackMain.setVisibility(View.GONE); ivBrandLogo.setVisibility(View.GONE); tvTopTitle.setText("Player"); tvTopTitle.setTextColor(0xFF3B82F6); }
-        if (category == 0) { sortFolders(allFolders); filteredFolders.clear(); filteredFolders.addAll(allFolders); attachFolderAdapter(); }
-        else if (category == 1) { currentVideos.clear(); currentVideos.addAll(allVideos); showVideoList(); }
-        else if (category == 2) { tvTopTitle.setText("Recently Played"); currentVideos.clear(); for (String hp : prefs.getHistoryPaths()) for (VideoItem v : allVideos) if (v.path.equals(hp)) { currentVideos.add(v); break; } showVideoList(); }
-        else if (category == 3) { tvTopTitle.setText("Favorites"); currentVideos.clear(); Set<String> favs = prefs.getFavorites(); for (VideoItem v : allVideos) if (favs.contains(v.path)) currentVideos.add(v); showVideoList(); }
-        else if (category == 4 && activePlaylist != null) { tvTopTitle.setText(activePlaylist); currentVideos.clear(); for (String pp : prefs.getPlaylistPaths(activePlaylist)) for (VideoItem v : allVideos) if (v.path.equals(pp)) { currentVideos.add(v); break; } showVideoList(); }
+        if (category > 1) {
+            btnBackMain.setVisibility(View.VISIBLE);
+            ivBrandLogo.setVisibility(View.GONE);
+            tvTopTitle.setTextColor(Color.WHITE);
+        } else {
+            btnBackMain.setVisibility(View.GONE);
+            ivBrandLogo.setVisibility(View.VISIBLE);
+            tvTopTitle.setText("Nexa Player");
+            tvTopTitle.setTextColor(0xFFF3F4F6);
+        }
+        if (category == 0) {
+            sortFolders(allFolders);
+            filteredFolders.clear();
+            filteredFolders.addAll(allFolders);
+            attachFolderAdapter();
+        } else if (category == 1) {
+            currentVideos.clear(); currentVideos.addAll(allVideos);
+            showVideoList();
+        } else if (category == 2) {
+            tvTopTitle.setText("Recently Played");
+            currentVideos.clear();
+            for (String hp : prefs.getHistoryPaths()) for (VideoItem v : allVideos) if (v.path.equals(hp)) { currentVideos.add(v); break; }
+            showVideoList();
+        } else if (category == 3) {
+            tvTopTitle.setText("Favorites");
+            currentVideos.clear();
+            Set<String> favs = prefs.getFavorites();
+            for (VideoItem v : allVideos) if (favs.contains(v.path)) currentVideos.add(v);
+            showVideoList();
+        } else if (category == 4 && activePlaylist != null) {
+            tvTopTitle.setText(activePlaylist);
+            currentVideos.clear();
+            for (String pp : prefs.getPlaylistPaths(activePlaylist)) for (VideoItem v : allVideos) if (v.path.equals(pp)) { currentVideos.add(v); break; }
+            showVideoList();
+        }
     }
 
     private void showSettingsTab() {
@@ -357,22 +491,25 @@ public class MainActivity extends AppCompatActivity {
         searchView.setVisibility(View.GONE);
         multiSelectBar.setVisibility(View.GONE);
         recyclerView.setVisibility(View.GONE);
-        tvEmpty.setVisibility(View.GONE);
+        emptyContainer.setVisibility(View.GONE);
         fabResumePill.setVisibility(View.GONE);
         btnBackMain.setVisibility(View.GONE);
         ivBrandLogo.setVisibility(View.GONE);
         findViewById(R.id.btnSearch).setVisibility(View.GONE);
-        tvTopTitle.setText("Settings");
+        btnStream.setVisibility(View.GONE);
+        tvTopTitle.setText("Tools");
         tvTopTitle.setTextColor(Color.WHITE);
         ivNavVideo.setBackgroundResource(0);
         ivNavSettings.setBackgroundResource(R.drawable.bg_nav_pill);
         tvNavVideo.setTextColor(0xFF9CA3AF);
         tvNavSettings.setTextColor(Color.WHITE);
+        updateStatsLabel();
     }
 
     private void attachFolderAdapter() {
-        tvEmpty.setText("No videos found");
-        tvEmpty.setVisibility(filteredFolders.isEmpty() ? View.VISIBLE : View.GONE);
+        tvCountSummary.setText(filteredFolders.size() + (filteredFolders.size() == 1 ? " folder" : " folders"));
+        tvEmpty.setText("No videos found on device");
+        emptyContainer.setVisibility(filteredFolders.isEmpty() ? View.VISIBLE : View.GONE);
         recyclerView.setAdapter(new FolderAdapter(filteredFolders, prefs, new FolderAdapter.OnFolderClick() {
             @Override public void onClick(FolderItem f) { closeSearch(); openFolder = f; renderLocal(); }
             @Override public void onMore(FolderItem f) { showFolderSheet(f); }
@@ -382,9 +519,10 @@ public class MainActivity extends AppCompatActivity {
     private void showVideoList() { sortVideos(currentVideos); filteredVideos.clear(); filteredVideos.addAll(currentVideos); attachVideoAdapter(); }
 
     private void attachVideoAdapter() {
-        tvEmpty.setText("No videos found");
-        tvEmpty.setVisibility(filteredVideos.isEmpty() ? View.VISIBLE : View.GONE);
-        recyclerView.setAdapter(new VideoAdapter(filteredVideos, selectedPaths, prefs, false, new VideoAdapter.OnVideoAction() {
+        tvCountSummary.setText(filteredVideos.size() + (filteredVideos.size() == 1 ? " video" : " videos"));
+        tvEmpty.setText("No videos here yet");
+        emptyContainer.setVisibility(filteredVideos.isEmpty() ? View.VISIBLE : View.GONE);
+        recyclerView.setAdapter(new VideoAdapter(filteredVideos, selectedPaths, prefs, false, prefs.isGridView(), new VideoAdapter.OnVideoAction() {
             @Override public void onPlay(int pos) { if (pos >= 0 && pos < filteredVideos.size()) playList(filteredVideos, pos, false); }
             @Override public void onMore(VideoItem item) { showVideoSheet(item); }
             @Override public void onToggleSelect(VideoItem item) { if (selectedPaths.contains(item.path)) selectedPaths.remove(item.path); else selectedPaths.add(item.path); updateBatchBar(); }
@@ -396,11 +534,12 @@ public class MainActivity extends AppCompatActivity {
         r.setOrientation(LinearLayout.HORIZONTAL);
         r.setGravity(android.view.Gravity.CENTER_VERTICAL);
         r.setPadding(8, 22, 8, 22);
+        r.setBackgroundResource(android.R.drawable.list_selector_background);
         ImageView iv = new ImageView(this);
         iv.setImageResource(icon);
         TextView tv = new TextView(this);
-        tv.setText(label); tv.setTextColor(0xFFE5E7EB); tv.setTextSize(15); tv.setPadding(36, 0, 0, 0);
-        r.addView(iv, new LinearLayout.LayoutParams(58, 58));
+        tv.setText(label); tv.setTextColor(0xFFF3F4F6); tv.setTextSize(15); tv.setPadding(34, 0, 0, 0);
+        r.addView(iv, new LinearLayout.LayoutParams(54, 54));
         r.addView(tv);
         r.setOnClickListener(v -> { bs.dismiss(); act.run(); });
         c.addView(r);
@@ -417,6 +556,9 @@ public class MainActivity extends AppCompatActivity {
                 .setTitle(f.name).setMessage("Videos: " + f.videos.size() + "\nSize: " + (folderSumSize(f) / (1024 * 1024)) + " MB")
                 .setPositiveButton("OK", null).show());
         LinearLayout c = v.findViewById(R.id.sheetContainer);
+        addSheetRow(c, bs, R.drawable.ic_play, "Play all", () -> { if (!f.videos.isEmpty()) playList(f.videos, 0, false); });
+        addSheetRow(c, bs, R.drawable.ic_headphone, "Play in background", () -> { if (!f.videos.isEmpty()) playList(f.videos, 0, true); });
+        addSheetRow(c, bs, R.drawable.ic_playlist, "Add to playlist", () -> promptAddToPlaylist(f.videos));
         addSheetRow(c, bs, R.drawable.ic_vault, "Move to Private Folder", () -> {
             if (!vaultManager.hasPin()) { startActivity(new Intent(this, VaultActivity.class)); return; }
             ProgressDialog pd = ProgressDialog.show(this, "Locking", "Moving folder...", true, false);
@@ -425,10 +567,7 @@ public class MainActivity extends AppCompatActivity {
                 runOnUiThread(() -> { pd.dismiss(); markLibraryDirty(); loadVideos(false); });
             }).start();
         });
-        addSheetRow(c, bs, R.drawable.ic_headphone, "Play in background", () -> { if (!f.videos.isEmpty()) playList(f.videos, 0, true); });
-        addSheetRow(c, bs, R.drawable.ic_playlist, "Add to playlist", () -> promptAddToPlaylist(f.videos));
-        addSheetRow(c, bs, R.drawable.ic_rename, "Rename", () -> Toast.makeText(this, "Open folder to rename files", Toast.LENGTH_SHORT).show());
-        addSheetRow(c, bs, R.drawable.ic_hide, "Hide", () -> { prefs.excludeFolder(f.name); markLibraryDirty(); loadVideos(false); Toast.makeText(this, "Hidden (restore in Settings)", Toast.LENGTH_SHORT).show(); });
+        addSheetRow(c, bs, R.drawable.ic_hide, "Hide folder", () -> { prefs.excludeFolder(f.name); markLibraryDirty(); loadVideos(false); Toast.makeText(this, "Hidden (restore in Settings)", Toast.LENGTH_SHORT).show(); });
         addSheetRow(c, bs, R.drawable.ic_share, "Share", () -> shareMultiple(f.videos));
         addSheetRow(c, bs, R.drawable.ic_delete, "Delete", () -> new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
                 .setTitle("Delete Folder Videos").setMessage("Delete all " + f.videos.size() + " videos in " + f.name + "?")
@@ -449,7 +588,20 @@ public class MainActivity extends AppCompatActivity {
                 .setPositiveButton("OK", null).show());
         LinearLayout c = v.findViewById(R.id.sheetContainer);
         addSheetRow(c, bs, R.drawable.ic_play, "Play", () -> playList(filteredVideos, Math.max(0, filteredVideos.indexOf(item)), false));
-        addSheetRow(c, bs, R.drawable.ic_fav, prefs.isFavorite(item.path) ? "Remove Favorite" : "Add to Favorites", () -> { prefs.toggleFavorite(item.path); Toast.makeText(this, "Favorites updated", Toast.LENGTH_SHORT).show(); });
+        addSheetRow(c, bs, R.drawable.ic_headphone, "Play in background", () -> playList(filteredVideos, Math.max(0, filteredVideos.indexOf(item)), true));
+        addSheetRow(c, bs, R.drawable.ic_fav, prefs.isFavorite(item.path) ? "Remove Favorite" : "Add to Favorites", () -> {
+            prefs.toggleFavorite(item.path);
+            if (recyclerView.getAdapter() != null) recyclerView.getAdapter().notifyDataSetChanged();
+            Toast.makeText(this, "Favorites updated", Toast.LENGTH_SHORT).show();
+        });
+        ArrayList<VideoItem> single = new ArrayList<>(); single.add(item);
+        addSheetRow(c, bs, R.drawable.ic_playlist, "Add to playlist", () -> promptAddToPlaylist(single));
+        if (category == 4 && activePlaylist != null) {
+            addSheetRow(c, bs, R.drawable.ic_delete, "Remove from playlist", () -> {
+                prefs.removeFromPlaylist(activePlaylist, item.path);
+                renderLocal();
+            });
+        }
         addSheetRow(c, bs, R.drawable.ic_vault, "Move to Private Folder", () -> {
             if (!vaultManager.hasPin()) { startActivity(new Intent(this, VaultActivity.class)); return; }
             ProgressDialog pd = ProgressDialog.show(this, "Locking", "Moving to Private Folder...", true, false);
@@ -486,9 +638,30 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void promptAddToPlaylist(ArrayList<VideoItem> items) {
+        ArrayList<String> existing = prefs.getPlaylistNames();
+        if (!existing.isEmpty()) {
+            String[] opts = new String[existing.size() + 1];
+            for (int i = 0; i < existing.size(); i++) opts[i] = existing.get(i);
+            opts[existing.size()] = "+ Create new playlist";
+            new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                    .setTitle("Add to Playlist")
+                    .setItems(opts, (d, w) -> {
+                        if (w < existing.size()) {
+                            prefs.addToPlaylist(existing.get(w), items);
+                            Toast.makeText(this, "Added to " + existing.get(w), Toast.LENGTH_SHORT).show();
+                        } else {
+                            promptNewPlaylistForItems(items);
+                        }
+                    }).show();
+        } else {
+            promptNewPlaylistForItems(items);
+        }
+    }
+
+    private void promptNewPlaylistForItems(ArrayList<VideoItem> items) {
         EditText et = new EditText(this);
         et.setHint("Playlist name"); et.setTextColor(Color.WHITE); et.setHintTextColor(0xFF888888);
-        new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert).setTitle("Add to Playlist").setView(et)
+        new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert).setTitle("New Playlist").setView(et)
                 .setPositiveButton("Add", (d, w) -> {
                     String n = et.getText().toString().trim();
                     if (!n.isEmpty()) { prefs.addToPlaylist(n, items); Toast.makeText(this, "Added to " + n, Toast.LENGTH_SHORT).show(); }
@@ -518,6 +691,12 @@ public class MainActivity extends AppCompatActivity {
             for (String p : selectedPaths) prefs.toggleFavorite(p);
             selectedPaths.clear(); updateBatchBar();
             Toast.makeText(this, "Favorites updated", Toast.LENGTH_SHORT).show();
+        });
+        findViewById(R.id.btnBatchPlaylist).setOnClickListener(v -> {
+            ArrayList<VideoItem> targets = new ArrayList<>();
+            for (VideoItem vi : filteredVideos) if (selectedPaths.contains(vi.path)) targets.add(vi);
+            selectedPaths.clear(); updateBatchBar();
+            if (!targets.isEmpty()) promptAddToPlaylist(targets);
         });
         findViewById(R.id.btnBatchVault).setOnClickListener(v -> {
             if (!vaultManager.hasPin()) { startActivity(new Intent(this, VaultActivity.class)); return; }
@@ -611,11 +790,14 @@ public class MainActivity extends AppCompatActivity {
         String[] hist = prefs.getHistoryPaths();
         if (hist.length == 0) { Toast.makeText(this, "No recent video", Toast.LENGTH_SHORT).show(); return; }
         for (VideoItem v : allVideos) if (v.path.equals(hist[0])) { ArrayList<VideoItem> s = new ArrayList<>(); s.add(v); playList(s, 0, false); return; }
+        Toast.makeText(this, "Last video unavailable", Toast.LENGTH_SHORT).show();
     }
 
     private void promptNetworkUrl() {
         EditText et = new EditText(this);
-        et.setHint("https://... or rtsp://..."); et.setTextColor(Color.WHITE); et.setHintTextColor(0xFF888888);
+        et.setHint("https://... or rtsp://...");
+        et.setTextColor(Color.WHITE);
+        et.setHintTextColor(0xFF888888);
         new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert).setTitle("Play Network Stream").setView(et)
                 .setPositiveButton("Play", (d, w) -> {
                     String url = et.getText().toString().trim();

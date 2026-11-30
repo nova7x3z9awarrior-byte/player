@@ -13,6 +13,7 @@ import android.content.res.Configuration;
 import android.database.Cursor;
 import android.graphics.Bitmap;
 import android.graphics.Color;
+import android.graphics.Typeface;
 import android.media.AudioManager;
 import android.media.MediaMetadataRetriever;
 import android.net.Uri;
@@ -21,6 +22,7 @@ import android.os.Bundle;
 import android.os.Environment;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.SystemClock;
 import android.provider.MediaStore;
 import android.provider.OpenableColumns;
 import android.util.Rational;
@@ -40,7 +42,6 @@ import android.widget.CheckBox;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
-import android.widget.PopupMenu;
 import android.widget.RelativeLayout;
 import android.widget.SeekBar;
 import android.widget.TextView;
@@ -51,6 +52,7 @@ import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
+import com.google.android.material.bottomsheet.BottomSheetDialog;
 import org.videolan.libvlc.LibVLC;
 import org.videolan.libvlc.Media;
 import org.videolan.libvlc.MediaPlayer;
@@ -74,15 +76,19 @@ public class PlayerActivity extends AppCompatActivity {
     private LinearLayout verticalHudPill, seekHudContainer;
     private View nightOverlay, verticalFillBar;
     private FrameLayout verticalTrackBox;
-    private TextView tvTitle, tvCurrentTime, tvRemainingTime, tvGestureHud, tvFastBadge, tvVerticalPercent, tvSeekTarget, tvSeekDelta;
+    private TextView tvTitle, tvCurrentTime, tvRemainingTime, tvGestureHud, tvFastBadge, tvAbBadge;
+    private TextView tvVerticalPercent, tvSeekTarget, tvSeekDelta, tvLeftSeekHud, tvRightSeekHud;
     private ImageView btnPlayPause, btnLockScreen, btnUnlock, ivVerticalIcon, btnBgPlay, btnMute;
     private SeekBar seekBar;
 
-    private boolean isLocked = false, kidsLock = false, isBgPlay = false, isNightMode = false, isMuted = false, isDraggingSeek = false, isLongPressing = false, pendingResumeApplied = false;
+    private boolean isLocked = false, kidsLock = false, isBgPlay = false, isNightMode = false, isMirrored = false;
+    private boolean isMuted = false, isDraggingSeek = false, isLongPressing = false, pendingResumeApplied = false, sleepAtEnd = false;
     private long pendingResumeMs = 0, abPointA = -1, abPointB = -1, audioDelayMs = 0, subDelayMs = 0, totalLen = 0;
-    private int decoderMode, repeatMode = 0, ratioMode = 0, volumeBoost = 100;
+    private long lastLiveSeekMs = 0, ignoreStaleTimeUntilMs = 0, expectedSeekTargetMs = -1;
+    private long dblTapAccumMs = 0, dblTapExpireAt = 0;
+    private int dblTapDir = 0;
+    private int decoderMode, repeatMode = 0, ratioMode = 0, volumeBoost = 100, eqPresetIndex = 0;
     private float zoomScale = 1.0f, currentSpeed = 1.0f;
-    private final float[] speeds = {0.25f, 0.5f, 0.75f, 1.0f, 1.25f, 1.5f, 1.75f, 2.0f, 3.0f, 4.0f};
     private File tempVaultFile = null, tempSubFile = null, tempIntentVideoFile = null;
     private VideoItem activeVaultItem = null;
     private AudioManager.OnAudioFocusChangeListener focusListener;
@@ -99,6 +105,8 @@ public class PlayerActivity extends AppCompatActivity {
             verticalHudPill.setVisibility(View.GONE);
             seekHudContainer.setVisibility(View.GONE);
             tvGestureHud.setVisibility(View.GONE);
+            tvLeftSeekHud.setVisibility(View.GONE);
+            tvRightSeekHud.setVisibility(View.GONE);
         }
     };
     private final Runnable sleepStopRun = () -> {
@@ -134,11 +142,14 @@ public class PlayerActivity extends AppCompatActivity {
         seekHudContainer = findViewById(R.id.seekHudContainer);
         tvSeekTarget = findViewById(R.id.tvSeekTarget);
         tvSeekDelta = findViewById(R.id.tvSeekDelta);
+        tvLeftSeekHud = findViewById(R.id.tvLeftSeekHud);
+        tvRightSeekHud = findViewById(R.id.tvRightSeekHud);
         tvTitle = findViewById(R.id.tvPlayerTitle);
         tvCurrentTime = findViewById(R.id.tvCurrentTime);
         tvRemainingTime = findViewById(R.id.tvRemainingTime);
         tvGestureHud = findViewById(R.id.tvGestureHud);
         tvFastBadge = findViewById(R.id.tvFastBadge);
+        tvAbBadge = findViewById(R.id.tvAbBadge);
         btnPlayPause = findViewById(R.id.btnPlayPause);
         btnLockScreen = findViewById(R.id.btnLockScreen);
         btnUnlock = findViewById(R.id.btnUnlock);
@@ -160,8 +171,9 @@ public class PlayerActivity extends AppCompatActivity {
             opts.add("--aout=opensles");
             opts.add("--audio-time-stretch");
             opts.add("--input-fast-seek");
-            opts.add("--file-caching=600");
-            opts.add("--network-caching=400");
+            opts.add("--file-caching=150");
+            opts.add("--network-caching=350");
+            opts.add("--avcodec-hurry-up");
             opts.add("--drop-late-frames");
             opts.add("--skip-frames");
             opts.add("--avcodec-fast");
@@ -267,8 +279,21 @@ public class PlayerActivity extends AppCompatActivity {
 
     private void updateBgPlayTint() {
         if (btnBgPlay != null) {
-            btnBgPlay.setImageTintList(isBgPlay ? ColorStateList.valueOf(0xFF64B5F6) : null);
+            btnBgPlay.setImageTintList(isBgPlay ? ColorStateList.valueOf(0xFF60A5FA) : null);
             btnBgPlay.setAlpha(1.0f);
+        }
+    }
+
+    private void updateAbBadge() {
+        if (tvAbBadge == null) return;
+        if (abPointA >= 0 && abPointB > abPointA) {
+            tvAbBadge.setText("A-B Loop: " + fmt(abPointA) + " → " + fmt(abPointB));
+            tvAbBadge.setVisibility(View.VISIBLE);
+        } else if (abPointA >= 0) {
+            tvAbBadge.setText("Point A: " + fmt(abPointA) + " (Set B)");
+            tvAbBadge.setVisibility(View.VISIBLE);
+        } else {
+            tvAbBadge.setVisibility(View.GONE);
         }
     }
 
@@ -336,6 +361,7 @@ public class PlayerActivity extends AppCompatActivity {
         tvTitle.setText(item.title != null ? item.title : "Video");
         abPointA = -1;
         abPointB = -1;
+        updateAbBadge();
         cleanupVaultPlay();
         if (!item.isVaultItem && !item.isNetworkItem && item.path != null) {
             prefs.addHistory(item.path, item.title);
@@ -374,13 +400,17 @@ public class PlayerActivity extends AppCompatActivity {
                     ? new Media(mLibVLC, Uri.parse(playPath))
                     : new Media(mLibVLC, playPath);
             media.addOption(":input-fast-seek");
-            media.addOption(":file-caching=600");
+            media.addOption(":file-caching=150");
+            media.addOption(":network-caching=350");
+            media.addOption(":avcodec-hurry-up");
             if (decoderMode == 3) media.setHWDecoderEnabled(false, false);
             else media.setHWDecoderEnabled(true, decoderMode == 2);
             mMediaPlayer.setMedia(media);
             media.release();
             pendingResumeApplied = false;
             totalLen = 0;
+            expectedSeekTargetMs = -1;
+            ignoreStaleTimeUntilMs = 0;
             pendingResumeMs = (prefs.isResumeEnabled() && keyPath != null && !playPath.startsWith("http")) ? prefs.getPosition(keyPath) : 0;
             mMediaPlayer.setRate(currentSpeed);
             mMediaPlayer.setVolume(isMuted ? 0 : volumeBoost);
@@ -404,16 +434,22 @@ public class PlayerActivity extends AppCompatActivity {
         }
     }
 
-    private void seekToPosition(long positionMs) {
+    private void fastSeekTo(long positionMs, boolean updateUi) {
         if (mMediaPlayer == null) return;
-        long length = Math.max(0, mMediaPlayer.getLength());
+        long length = Math.max(totalLen, mMediaPlayer.getLength());
         long target = Math.max(0, length > 0 ? Math.min(length, positionMs) : positionMs);
-        mMediaPlayer.setTime(target);
-        if (!isDraggingSeek) {
-            seekBar.setProgress((int) target);
+        expectedSeekTargetMs = target;
+        ignoreStaleTimeUntilMs = SystemClock.elapsedRealtime() + 350L;
+        mMediaPlayer.setTime(target, true);
+        if (updateUi) {
+            if (!isDraggingSeek) seekBar.setProgress((int) target);
             tvCurrentTime.setText(fmt(target));
-            tvRemainingTime.setText("-" + fmt(Math.max(0, Math.max(totalLen, length) - target)));
+            tvRemainingTime.setText("-" + fmt(Math.max(0, length - target)));
         }
+    }
+
+    private void seekToPosition(long positionMs) {
+        fastSeekTo(positionMs, true);
     }
 
     private void setupEvents() {
@@ -428,7 +464,14 @@ public class PlayerActivity extends AppCompatActivity {
                 }
             } else if (ev.type == MediaPlayer.Event.TimeChanged) {
                 long t = ev.getTimeChanged();
-                if (abPointA >= 0 && abPointB > abPointA && t >= abPointB) mMediaPlayer.setTime(abPointA);
+                if (abPointA >= 0 && abPointB > abPointA && t >= abPointB) {
+                    fastSeekTo(abPointA, true);
+                    return;
+                }
+                long now = SystemClock.elapsedRealtime();
+                if (now < ignoreStaleTimeUntilMs && expectedSeekTargetMs >= 0 && Math.abs(t - expectedSeekTargetMs) > 1500L) {
+                    return;
+                }
                 if (!isDraggingSeek) {
                     seekBar.setProgress((int) t);
                     tvCurrentTime.setText(fmt(t));
@@ -438,13 +481,18 @@ public class PlayerActivity extends AppCompatActivity {
                 btnPlayPause.setImageResource(R.drawable.ic_pause);
                 if (!pendingResumeApplied && pendingResumeMs > 3000) {
                     pendingResumeApplied = true;
-                    mMediaPlayer.setTime(pendingResumeMs);
+                    fastSeekTo(pendingResumeMs, true);
                 }
             } else if (ev.type == MediaPlayer.Event.Paused) {
                 btnPlayPause.setImageResource(R.drawable.ic_play);
                 handler.removeCallbacks(hideRun);
             } else if (ev.type == MediaPlayer.Event.EndReached) {
                 btnPlayPause.setImageResource(R.drawable.ic_play);
+                if (sleepAtEnd) {
+                    sleepAtEnd = false;
+                    finish();
+                    return;
+                }
                 if (repeatMode == 1) playCurrentIndex();
                 else if (PlaylistHolder.currentIndex + 1 < PlaylistHolder.currentList.size() && (prefs.isAutoNext() || repeatMode == 2)) {
                     PlaylistHolder.currentIndex++;
@@ -463,6 +511,11 @@ public class PlayerActivity extends AppCompatActivity {
                 if (u) {
                     tvCurrentTime.setText(fmt(p));
                     tvRemainingTime.setText("-" + fmt(Math.max(0, totalLen - p)));
+                    long now = SystemClock.elapsedRealtime();
+                    if (now - lastLiveSeekMs >= 90L) {
+                        lastLiveSeekMs = now;
+                        fastSeekTo(p, false);
+                    }
                 }
             }
             @Override public void onStartTrackingTouch(SeekBar sb) {
@@ -471,7 +524,7 @@ public class PlayerActivity extends AppCompatActivity {
             }
             @Override public void onStopTrackingTouch(SeekBar sb) {
                 isDraggingSeek = false;
-                if (mMediaPlayer != null) mMediaPlayer.setTime(sb.getProgress());
+                fastSeekTo(sb.getProgress(), true);
                 scheduleHide();
             }
         });
@@ -510,7 +563,9 @@ public class PlayerActivity extends AppCompatActivity {
         findViewById(R.id.btnSeekBack10).setOnClickListener(v -> {
             if (mMediaPlayer != null) {
                 long step = 10000L;
-                long t = Math.max(0, mMediaPlayer.getTime() - step);
+                long cur = expectedSeekTargetMs >= 0 && SystemClock.elapsedRealtime() < ignoreStaleTimeUntilMs
+                        ? expectedSeekTargetMs : mMediaPlayer.getTime();
+                long t = Math.max(0, cur - step);
                 seekToPosition(t);
                 showSeekHud(t, -step);
             }
@@ -521,7 +576,8 @@ public class PlayerActivity extends AppCompatActivity {
             if (mMediaPlayer != null) {
                 long step = 10000L;
                 long max = Math.max(totalLen, mMediaPlayer.getLength());
-                long cur = mMediaPlayer.getTime();
+                long cur = expectedSeekTargetMs >= 0 && SystemClock.elapsedRealtime() < ignoreStaleTimeUntilMs
+                        ? expectedSeekTargetMs : mMediaPlayer.getTime();
                 long t = max > 0 ? Math.min(max, cur + step) : cur + step;
                 seekToPosition(t);
                 showSeekHud(t, step);
@@ -574,7 +630,7 @@ public class PlayerActivity extends AppCompatActivity {
         findViewById(R.id.btnSpeed).setOnClickListener(v -> { scheduleHide(); showSpeedDialog(); });
         findViewById(R.id.btnPlaybackMore).setOnClickListener(v -> {
             handler.removeCallbacks(hideRun);
-            showPlaybackMenu(v);
+            showPlaybackMenu();
         });
 
         btnLockScreen.setOnClickListener(v -> {
@@ -645,73 +701,252 @@ public class PlayerActivity extends AppCompatActivity {
 
     private void showQueueDialog() {
         if (PlaylistHolder.currentList.isEmpty()) return;
-        String[] names = new String[PlaylistHolder.currentList.size()];
-        for (int i = 0; i < names.length; i++) {
-            String title = PlaylistHolder.currentList.get(i).title;
-            names[i] = (i == PlaylistHolder.currentIndex ? "▶ " : "") + (title != null ? title : "Video");
-        }
-        new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
-                .setTitle("Playing Queue")
-                .setItems(names, (d, w) -> {
-                    if (w != PlaylistHolder.currentIndex) {
+        BottomSheetDialog bs = new BottomSheetDialog(this);
+        View root = getLayoutInflater().inflate(R.layout.sheet_queue, null);
+        bs.setContentView(root);
+        View sheet = bs.findViewById(com.google.android.material.R.id.design_bottom_sheet);
+        if (sheet != null) sheet.setBackgroundColor(Color.TRANSPARENT);
+
+        TextView tvQTitle = root.findViewById(R.id.tvQueueTitle);
+        ImageView btnQShuffle = root.findViewById(R.id.btnQueueShuffle);
+        ImageView btnQLoop = root.findViewById(R.id.btnQueueLoop);
+        LinearLayout container = root.findViewById(R.id.queueListContainer);
+
+        tvQTitle.setText("Playing Queue (" + (PlaylistHolder.currentIndex + 1) + "/" + PlaylistHolder.currentList.size() + ")");
+        btnQLoop.setImageTintList(repeatMode > 0 ? ColorStateList.valueOf(0xFF60A5FA) : null);
+
+        Runnable rebuild = () -> {
+            container.removeAllViews();
+            for (int i = 0; i < PlaylistHolder.currentList.size(); i++) {
+                final int idx = i;
+                VideoItem vi = PlaylistHolder.currentList.get(i);
+                boolean active = (i == PlaylistHolder.currentIndex);
+
+                LinearLayout row = new LinearLayout(this);
+                row.setOrientation(LinearLayout.HORIZONTAL);
+                row.setGravity(Gravity.CENTER_VERTICAL);
+                row.setPadding(24, 24, 24, 24);
+                row.setBackgroundResource(active ? R.drawable.bg_chip_active : android.R.drawable.list_selector_background);
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
+                lp.setMargins(0, 4, 0, 4);
+                row.setLayoutParams(lp);
+
+                TextView num = new TextView(this);
+                num.setText(active ? "▶" : String.valueOf(i + 1));
+                num.setTextColor(active ? Color.WHITE : 0xFF6B7280);
+                num.setTextSize(13f);
+                num.setTypeface(Typeface.DEFAULT_BOLD);
+                num.setGravity(Gravity.CENTER);
+                row.addView(num, new LinearLayout.LayoutParams(68, -2));
+
+                TextView title = new TextView(this);
+                title.setText(vi.title != null ? vi.title : "Video");
+                title.setTextColor(active ? Color.WHITE : 0xFFE5E7EB);
+                title.setTextSize(14f);
+                title.setTypeface(active ? Typeface.DEFAULT_BOLD : Typeface.DEFAULT);
+                title.setMaxLines(1);
+                title.setEllipsize(android.text.TextUtils.TruncateAt.END);
+                row.addView(title, new LinearLayout.LayoutParams(0, -2, 1f));
+
+                if (vi.duration > 0) {
+                    TextView dur = new TextView(this);
+                    dur.setText(fmt(vi.duration));
+                    dur.setTextColor(active ? 0xFFDBEAFE : 0xFF9CA3AF);
+                    dur.setTextSize(12f);
+                    dur.setPadding(16, 0, 0, 0);
+                    row.addView(dur);
+                }
+
+                row.setOnClickListener(v -> {
+                    bs.dismiss();
+                    if (idx != PlaylistHolder.currentIndex) {
                         saveCurrentPos();
-                        PlaylistHolder.currentIndex = w;
+                        PlaylistHolder.currentIndex = idx;
                         playCurrentIndex();
                     }
-                }).show();
-    }
+                });
+                container.addView(row);
+            }
+        };
+        rebuild.run();
 
-    private void showPlaybackMenu(View anchor) {
-        PopupMenu pm = new PopupMenu(this, anchor);
-        pm.getMenu().add(0, 1, 0, "Decoder (HW / SW)");
-        pm.getMenu().add(0, 2, 1, "Audio Effect & Sync");
-        pm.getMenu().add(0, 3, 2, "Equalizer");
-        pm.getMenu().add(0, 4, 3, "Aspect Ratio");
-        pm.getMenu().add(0, 5, 4, "A-B Repeat (" + (abPointA < 0 ? "Set A" : abPointB < 0 ? "Set B" : "Clear") + ")");
-        pm.getMenu().add(0, 6, 5, "Loop Mode: " + new String[]{"Off", "One", "All"}[repeatMode]);
-        pm.getMenu().add(0, 7, 6, "Shuffle Queue");
-        pm.getMenu().add(0, 8, 7, "Sleep Timer");
-        pm.getMenu().add(0, 9, 8, isNightMode ? "Night Mode: ON" : "Night Mode: OFF");
-        pm.getMenu().add(0, 10, 9, "Frame Step (+1 Frame)");
-        pm.getMenu().add(0, 11, 10, "Video Info");
-        pm.getMenu().add(0, 12, 11, "Player Settings");
-        pm.setOnDismissListener(menu -> scheduleHide());
-        pm.setOnMenuItemClickListener(m -> {
-            int id = m.getItemId();
-            if (id == 1) showDecoderDialog();
-            else if (id == 2) showAudioEffectDialog();
-            else if (id == 3) showEqualizerDialog();
-            else if (id == 4) cycleAspectRatio();
-            else if (id == 5 && mMediaPlayer != null) {
-                if (abPointA < 0) { abPointA = mMediaPlayer.getTime(); showHud("Point A Set"); }
-                else if (abPointB < 0) { abPointB = mMediaPlayer.getTime(); showHud("A-B Loop Active"); }
-                else { abPointA = -1; abPointB = -1; showHud("A-B Cleared"); }
-            } else if (id == 6) {
-                repeatMode = (repeatMode + 1) % 3;
-                showHud("Loop: " + new String[]{"Off", "One", "All"}[repeatMode]);
-            } else if (id == 7 && PlaylistHolder.currentList.size() > 1) {
+        btnQShuffle.setOnClickListener(v -> {
+            if (PlaylistHolder.currentList.size() > 1) {
                 VideoItem cur = PlaylistHolder.currentList.get(PlaylistHolder.currentIndex);
                 Collections.shuffle(PlaylistHolder.currentList);
                 PlaylistHolder.currentIndex = Math.max(0, PlaylistHolder.currentList.indexOf(cur));
-                showHud("Shuffled");
-            } else if (id == 8) showSleepDialog();
-            else if (id == 9) { isNightMode = !isNightMode; nightOverlay.setVisibility(isNightMode ? View.VISIBLE : View.GONE); }
-            else if (id == 10 && mMediaPlayer != null) {
-                if (mMediaPlayer.isPlaying()) mMediaPlayer.pause();
-                seekToPosition(mMediaPlayer.getTime() + 42);
-                showHud("Step +1 Frame");
-            } else if (id == 11 && PlaylistHolder.currentIndex < PlaylistHolder.currentList.size()) {
-                VideoItem vi = PlaylistHolder.currentList.get(PlaylistHolder.currentIndex);
-                new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
-                        .setTitle("Video Info")
-                        .setMessage("File: " + vi.title + "\nResolution: " + vi.width + "x" + vi.height
-                                + "\nDecoder: " + new String[]{"Auto", "HW", "HW+", "SW"}[decoderMode]
-                                + "\nSpeed: " + currentSpeed + "x")
-                        .setPositiveButton("OK", null).show();
-            } else if (id == 12) startActivity(new Intent(this, SettingsActivity.class));
-            return true;
+                tvQTitle.setText("Playing Queue (" + (PlaylistHolder.currentIndex + 1) + "/" + PlaylistHolder.currentList.size() + ")");
+                rebuild.run();
+                showHud("Queue Shuffled");
+            }
         });
-        pm.show();
+        btnQLoop.setOnClickListener(v -> {
+            repeatMode = (repeatMode + 1) % 3;
+            btnQLoop.setImageTintList(repeatMode > 0 ? ColorStateList.valueOf(0xFF60A5FA) : null);
+            showHud("Loop: " + new String[]{"Off", "One", "All"}[repeatMode]);
+        });
+
+        bs.setOnDismissListener(d -> scheduleHide());
+        bs.show();
+    }
+
+    private void showPlaybackMenu() {
+        BottomSheetDialog bs = new BottomSheetDialog(this);
+        View root = getLayoutInflater().inflate(R.layout.sheet_playback_tools, null);
+        bs.setContentView(root);
+        View sheet = bs.findViewById(com.google.android.material.R.id.design_bottom_sheet);
+        if (sheet != null) sheet.setBackgroundColor(Color.TRANSPARENT);
+
+        TextView tvSummary = root.findViewById(R.id.tvToolsSummary);
+        tvSummary.setText(String.format(Locale.US, "%.2fx • %s", currentSpeed, new String[]{"Auto", "HW", "HW+", "SW"}[decoderMode]));
+
+        TextView[] decChips = {
+                root.findViewById(R.id.chipDecAuto),
+                root.findViewById(R.id.chipDecHw),
+                root.findViewById(R.id.chipDecHwPlus),
+                root.findViewById(R.id.chipDecSw)
+        };
+        for (int i = 0; i < decChips.length; i++) {
+            final int mode = i;
+            decChips[i].setBackgroundResource(decoderMode == mode ? R.drawable.bg_chip_active : R.drawable.bg_chip_pill);
+            decChips[i].setTextColor(decoderMode == mode ? Color.WHITE : 0xFFE5E7EB);
+            decChips[i].setOnClickListener(v -> {
+                bs.dismiss();
+                applyDecoderMode(mode);
+            });
+        }
+
+        TextView chipNight = root.findViewById(R.id.chipToolNight);
+        TextView chipMirror = root.findViewById(R.id.chipToolMirror);
+        TextView chipLoop = root.findViewById(R.id.chipToolLoop);
+        TextView chipShuffle = root.findViewById(R.id.chipToolShuffle);
+
+        chipNight.setBackgroundResource(isNightMode ? R.drawable.bg_chip_active : R.drawable.bg_chip_pill);
+        chipNight.setOnClickListener(v -> {
+            isNightMode = !isNightMode;
+            nightOverlay.setVisibility(isNightMode ? View.VISIBLE : View.GONE);
+            chipNight.setBackgroundResource(isNightMode ? R.drawable.bg_chip_active : R.drawable.bg_chip_pill);
+            showHud(isNightMode ? "Night Mode: ON" : "Night Mode: OFF");
+        });
+
+        chipMirror.setBackgroundResource(isMirrored ? R.drawable.bg_chip_active : R.drawable.bg_chip_pill);
+        chipMirror.setOnClickListener(v -> {
+            isMirrored = !isMirrored;
+            mVideoLayout.setScaleX(isMirrored ? -1f : 1f);
+            chipMirror.setBackgroundResource(isMirrored ? R.drawable.bg_chip_active : R.drawable.bg_chip_pill);
+            showHud(isMirrored ? "Mirror Flip: ON" : "Mirror Flip: OFF");
+        });
+
+        String[] loopNames = {"Loop: Off", "Loop: One", "Loop: All"};
+        chipLoop.setText(loopNames[repeatMode]);
+        chipLoop.setBackgroundResource(repeatMode > 0 ? R.drawable.bg_chip_active : R.drawable.bg_chip_pill);
+        chipLoop.setOnClickListener(v -> {
+            repeatMode = (repeatMode + 1) % 3;
+            chipLoop.setText(loopNames[repeatMode]);
+            chipLoop.setBackgroundResource(repeatMode > 0 ? R.drawable.bg_chip_active : R.drawable.bg_chip_pill);
+            showHud(loopNames[repeatMode]);
+        });
+
+        chipShuffle.setOnClickListener(v -> {
+            if (PlaylistHolder.currentList.size() > 1) {
+                VideoItem cur = PlaylistHolder.currentList.get(PlaylistHolder.currentIndex);
+                Collections.shuffle(PlaylistHolder.currentList);
+                PlaylistHolder.currentIndex = Math.max(0, PlaylistHolder.currentList.indexOf(cur));
+                showHud("Queue Shuffled");
+            } else {
+                showHud("Only 1 video in queue");
+            }
+        });
+
+        LinearLayout list = root.findViewById(R.id.toolsActionList);
+        addToolRow(list, bs, R.drawable.ic_speed, "Playback Speed", String.format(Locale.US, "%.2fx", currentSpeed), this::showSpeedDialog);
+        addToolRow(list, bs, R.drawable.ic_fit_screen, "Aspect Ratio", new String[]{"Best Fit", "16:9", "4:3", "1:1", "Crop", "Stretch"}[ratioMode], this::cycleAspectRatio);
+        addToolRow(list, bs, R.drawable.ic_equalizer, "Equalizer", eqPresetIndex == 0 ? "Flat" : MediaPlayer.Equalizer.getPresetName(eqPresetIndex - 1), this::showEqualizerDialog);
+        addToolRow(list, bs, R.drawable.ic_volume, "Audio Boost & Sync", volumeBoost + "% • " + audioDelayMs + "ms", this::showAudioEffectDialog);
+        addToolRow(list, bs, R.drawable.ic_sub, "Subtitle Synchronization", subDelayMs + "ms", this::showSubtitleDelayDialog);
+        addToolRow(list, bs, R.drawable.ic_repeat, "A-B Repeat", abPointA < 0 ? "Off" : abPointB < 0 ? "Set B" : "Active", () -> {
+            if (mMediaPlayer == null) return;
+            if (abPointA < 0) { abPointA = mMediaPlayer.getTime(); showHud("Point A Set"); }
+            else if (abPointB < 0) {
+                long b = mMediaPlayer.getTime();
+                if (b > abPointA + 500) { abPointB = b; showHud("A-B Loop Active"); }
+                else showHud("Point B must be after A");
+            } else { abPointA = -1; abPointB = -1; showHud("A-B Cleared"); }
+            updateAbBadge();
+        });
+        addToolRow(list, bs, R.drawable.ic_sleep, "Sleep Timer", sleepAtEnd ? "End of video" : "Set timer", this::showSleepDialog);
+        addToolRow(list, bs, R.drawable.ic_step, "Frame Step (+1 Frame)", "Step forward", () -> {
+            if (mMediaPlayer != null) {
+                if (mMediaPlayer.isPlaying()) mMediaPlayer.pause();
+                fastSeekTo(mMediaPlayer.getTime() + 42L, true);
+                showHud("Step +1 Frame");
+            }
+        });
+        addToolRow(list, bs, R.drawable.ic_info, "Video Properties", "Codec & file details", this::showVideoInfoDialog);
+        addToolRow(list, bs, R.drawable.ic_settings, "Player Settings", "Gestures & preferences", () -> startActivity(new Intent(this, SettingsActivity.class)));
+
+        bs.setOnDismissListener(d -> scheduleHide());
+        bs.show();
+    }
+
+    private void addToolRow(LinearLayout c, BottomSheetDialog bs, int icon, String label, String value, Runnable act) {
+        LinearLayout r = new LinearLayout(this);
+        r.setOrientation(LinearLayout.HORIZONTAL);
+        r.setGravity(Gravity.CENTER_VERTICAL);
+        r.setPadding(6, 20, 6, 20);
+        r.setBackgroundResource(android.R.drawable.list_selector_background);
+
+        ImageView iv = new ImageView(this);
+        iv.setImageResource(icon);
+        iv.setImageTintList(ColorStateList.valueOf(0xFFE5E7EB));
+
+        TextView tv = new TextView(this);
+        tv.setText(label);
+        tv.setTextColor(0xFFF3F4F6);
+        tv.setTextSize(14.5f);
+        tv.setPadding(32, 0, 12, 0);
+        tv.setLayoutParams(new LinearLayout.LayoutParams(0, -2, 1f));
+
+        TextView tvVal = new TextView(this);
+        tvVal.setText(value);
+        tvVal.setTextColor(0xFF60A5FA);
+        tvVal.setTextSize(12.5f);
+        tvVal.setTypeface(Typeface.DEFAULT_BOLD);
+
+        r.addView(iv, new LinearLayout.LayoutParams(52, 52));
+        r.addView(tv);
+        r.addView(tvVal);
+        r.setOnClickListener(v -> { bs.dismiss(); act.run(); });
+        c.addView(r);
+    }
+
+    private void applyDecoderMode(int mode) {
+        if (mMediaPlayer == null || PlaylistHolder.currentList.isEmpty()) return;
+        decoderMode = mode;
+        prefs.setDecoderMode(mode);
+        long pos = mMediaPlayer.getTime();
+        VideoItem it = PlaylistHolder.currentList.get(PlaylistHolder.currentIndex);
+        String p = (it.isVaultItem && tempVaultFile != null) ? tempVaultFile.getAbsolutePath() : it.path;
+        startMedia(p, it.path);
+        pendingResumeApplied = true;
+        handler.postDelayed(() -> { if (mMediaPlayer != null && !isDestroyed()) fastSeekTo(pos, true); }, 200);
+        showHud("Decoder: " + new String[]{"Auto", "HW", "HW+", "SW"}[mode]);
+    }
+
+    private void showVideoInfoDialog() {
+        if (PlaylistHolder.currentIndex >= PlaylistHolder.currentList.size()) return;
+        VideoItem vi = PlaylistHolder.currentList.get(PlaylistHolder.currentIndex);
+        String sizeStr = vi.size > 0 ? String.format(Locale.US, "%.1f MB", vi.size / (1024.0 * 1024.0)) : "Stream";
+        new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                .setTitle("Video Properties")
+                .setMessage("Title: " + vi.title
+                        + "\nResolution: " + (vi.width > 0 ? vi.width + "x" + vi.height : "Unknown")
+                        + "\nDuration: " + fmt(Math.max(totalLen, vi.duration))
+                        + "\nSize: " + sizeStr
+                        + "\nDecoder: " + new String[]{"Auto", "HW", "HW+", "SW"}[decoderMode]
+                        + "\nSpeed: " + String.format(Locale.US, "%.2fx", currentSpeed)
+                        + "\nPath: " + vi.path)
+                .setPositiveButton("OK", null).show();
     }
 
     private void toggleOrientation() {
@@ -726,7 +961,7 @@ public class PlayerActivity extends AppCompatActivity {
         Window w = dialog.getWindow();
         if (w != null) {
             w.setBackgroundDrawableResource(android.R.color.transparent);
-            w.setLayout((int) Math.min(getResources().getDisplayMetrics().widthPixels * 0.85f, 360 * getResources().getDisplayMetrics().density), ViewGroup.LayoutParams.WRAP_CONTENT);
+            w.setLayout((int) Math.min(getResources().getDisplayMetrics().widthPixels * 0.85f, 370 * getResources().getDisplayMetrics().density), ViewGroup.LayoutParams.WRAP_CONTENT);
             w.setGravity(Gravity.CENTER);
         }
         return dialog;
@@ -735,44 +970,18 @@ public class PlayerActivity extends AppCompatActivity {
     private CheckBox makeDialogCheck(String text, boolean checked, View.OnClickListener click) {
         CheckBox cb = new CheckBox(this);
         cb.setText(text);
-        cb.setTextColor(Color.WHITE);
+        cb.setTextColor(0xFFF3F4F6);
         cb.setTextSize(14f);
-        cb.setButtonTintList(ColorStateList.valueOf(0xFF64B5F6));
+        cb.setButtonTintList(ColorStateList.valueOf(0xFF3B82F6));
         cb.setChecked(checked);
         cb.setPadding(8, 12, 8, 12);
         cb.setOnClickListener(click);
         return cb;
     }
 
-    private void showDecoderDialog() {
-        if (mMediaPlayer == null) return;
-        View root = getLayoutInflater().inflate(R.layout.dialog_tracks, null);
-        ((TextView) root.findViewById(R.id.tvDialogTitle)).setText("Decoder");
-        root.findViewById(R.id.rowOpenExternal).setVisibility(View.GONE);
-        LinearLayout list = root.findViewById(R.id.trackListContainer);
-        Dialog dialog = createRoundedTrackDialog(root);
-        String[] names = {"Auto", "HW (Hardware)", "HW+ (Hardware+)", "SW (Software)"};
-        for (int i = 0; i < names.length; i++) {
-            int mode = i;
-            list.addView(makeDialogCheck(names[i], decoderMode == mode, v -> {
-                decoderMode = mode;
-                long pos = mMediaPlayer.getTime();
-                VideoItem it = PlaylistHolder.currentList.get(PlaylistHolder.currentIndex);
-                String p = (it.isVaultItem && tempVaultFile != null) ? tempVaultFile.getAbsolutePath() : it.path;
-                startMedia(p, it.path);
-                pendingResumeApplied = true;
-                handler.postDelayed(() -> { if (mMediaPlayer != null && !isDestroyed()) mMediaPlayer.setTime(pos); }, 200);
-                dialog.dismiss();
-                showHud("Decoder: " + names[mode]);
-            }));
-        }
-        root.findViewById(R.id.rowTrackSettings).setOnClickListener(v -> { dialog.dismiss(); startActivity(new Intent(this, SettingsActivity.class)); });
-        dialog.show();
-    }
-
     private void showAudioEffectDialog() {
         View root = getLayoutInflater().inflate(R.layout.dialog_tracks, null);
-        ((TextView) root.findViewById(R.id.tvDialogTitle)).setText("Audio Effect");
+        ((TextView) root.findViewById(R.id.tvDialogTitle)).setText("Audio Boost & Sync");
         root.findViewById(R.id.rowOpenExternal).setVisibility(View.GONE);
         LinearLayout list = root.findViewById(R.id.trackListContainer);
         Dialog dialog = createRoundedTrackDialog(root);
@@ -787,9 +996,34 @@ public class PlayerActivity extends AppCompatActivity {
                 showHud("Boost: " + volumeBoost + "%");
             }));
         }
-        list.addView(makeDialogCheck("Audio Sync: -100 ms (" + audioDelayMs + "ms)", false, v -> { audioDelayMs -= 100; if (mMediaPlayer != null) mMediaPlayer.setAudioDelay(audioDelayMs * 1000L); dialog.dismiss(); showHud("Audio Delay: " + audioDelayMs + "ms"); }));
-        list.addView(makeDialogCheck("Audio Sync: +100 ms (" + audioDelayMs + "ms)", false, v -> { audioDelayMs += 100; if (mMediaPlayer != null) mMediaPlayer.setAudioDelay(audioDelayMs * 1000L); dialog.dismiss(); showHud("Audio Delay: " + audioDelayMs + "ms"); }));
-        list.addView(makeDialogCheck("Reset Audio Sync (0 ms)", audioDelayMs == 0, v -> { audioDelayMs = 0; if (mMediaPlayer != null) mMediaPlayer.setAudioDelay(0); dialog.dismiss(); showHud("Audio Sync Reset"); }));
+        TextView syncLabel = new TextView(this);
+        syncLabel.setText("Audio Delay: " + audioDelayMs + " ms");
+        syncLabel.setTextColor(0xFF60A5FA);
+        syncLabel.setTextSize(13.5f);
+        syncLabel.setTypeface(Typeface.DEFAULT_BOLD);
+        syncLabel.setPadding(12, 18, 12, 8);
+        list.addView(syncLabel);
+
+        list.addView(makeDialogCheck("Audio Sync: -100 ms", false, v -> {
+            ((CheckBox) v).setChecked(false);
+            audioDelayMs -= 100;
+            if (mMediaPlayer != null) mMediaPlayer.setAudioDelay(audioDelayMs * 1000L);
+            syncLabel.setText("Audio Delay: " + audioDelayMs + " ms");
+            showHud("Audio Delay: " + audioDelayMs + "ms");
+        }));
+        list.addView(makeDialogCheck("Audio Sync: +100 ms", false, v -> {
+            ((CheckBox) v).setChecked(false);
+            audioDelayMs += 100;
+            if (mMediaPlayer != null) mMediaPlayer.setAudioDelay(audioDelayMs * 1000L);
+            syncLabel.setText("Audio Delay: " + audioDelayMs + " ms");
+            showHud("Audio Delay: " + audioDelayMs + "ms");
+        }));
+        list.addView(makeDialogCheck("Reset Audio Sync (0 ms)", audioDelayMs == 0, v -> {
+            audioDelayMs = 0;
+            if (mMediaPlayer != null) mMediaPlayer.setAudioDelay(0);
+            dialog.dismiss();
+            showHud("Audio Sync Reset");
+        }));
         root.findViewById(R.id.rowTrackSettings).setOnClickListener(v -> { dialog.dismiss(); startActivity(new Intent(this, SettingsActivity.class)); });
         dialog.show();
     }
@@ -824,7 +1058,7 @@ public class PlayerActivity extends AppCompatActivity {
         if (tracks.length == 0) {
             TextView empty = new TextView(this);
             empty.setText(isAudio ? "No audio tracks" : "No subtitles found");
-            empty.setTextColor(0xFF999999);
+            empty.setTextColor(0xFF9CA3AF);
             empty.setPadding(12, 16, 12, 16);
             list.addView(empty);
         }
@@ -837,27 +1071,85 @@ public class PlayerActivity extends AppCompatActivity {
     }
 
     private void showSpeedDialog() {
-        String[] labels = {"0.25X","0.5X","0.75X","1X","1.25X","1.5X","1.75X","2X","3X","4X"};
-        new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
-                .setTitle("Playback Speed")
-                .setItems(labels, (d, w) -> {
-                    currentSpeed = speeds[w];
-                    if (mMediaPlayer != null) mMediaPlayer.setRate(currentSpeed);
-                    showHud("Speed: " + labels[w]);
-                }).show();
+        BottomSheetDialog bs = new BottomSheetDialog(this);
+        View root = getLayoutInflater().inflate(R.layout.sheet_speed, null);
+        bs.setContentView(root);
+        View sheet = bs.findViewById(com.google.android.material.R.id.design_bottom_sheet);
+        if (sheet != null) sheet.setBackgroundColor(Color.TRANSPARENT);
+
+        TextView tvVal = root.findViewById(R.id.tvSpeedValue);
+        SeekBar sb = root.findViewById(R.id.speedSeekBar);
+        LinearLayout presetsRow = root.findViewById(R.id.speedPresetsRow);
+
+        int initProg = Math.max(0, Math.min(75, Math.round((currentSpeed - 0.25f) / 0.05f)));
+        sb.setProgress(initProg);
+        tvVal.setText(String.format(Locale.US, "%.2fx", currentSpeed));
+
+        sb.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
+                currentSpeed = 0.25f + (progress * 0.05f);
+                tvVal.setText(String.format(Locale.US, "%.2fx", currentSpeed));
+                if (fromUser && mMediaPlayer != null) mMediaPlayer.setRate(currentSpeed);
+            }
+            @Override public void onStartTrackingTouch(SeekBar seekBar) {}
+            @Override public void onStopTrackingTouch(SeekBar seekBar) {
+                prefs.setDefaultSpeed(currentSpeed);
+            }
+        });
+
+        float[] presetVals = {0.5f, 1.0f, 1.25f, 1.5f, 2.0f, 3.0f};
+        float d = getResources().getDisplayMetrics().density;
+        for (float pv : presetVals) {
+            TextView chip = new TextView(this);
+            chip.setText(String.format(Locale.US, "%.2gx", pv));
+            chip.setTextColor(Math.abs(currentSpeed - pv) < 0.03f ? Color.WHITE : 0xFFE5E7EB);
+            chip.setTextSize(12.5f);
+            chip.setTypeface(Typeface.DEFAULT_BOLD);
+            chip.setGravity(Gravity.CENTER);
+            chip.setBackgroundResource(Math.abs(currentSpeed - pv) < 0.03f ? R.drawable.bg_chip_active : R.drawable.bg_chip_pill);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, (int)(34 * d), 1f);
+            lp.setMargins((int)(3 * d), 0, (int)(3 * d), 0);
+            chip.setOnClickListener(v -> {
+                currentSpeed = pv;
+                if (mMediaPlayer != null) mMediaPlayer.setRate(pv);
+                prefs.setDefaultSpeed(pv);
+                sb.setProgress(Math.round((pv - 0.25f) / 0.05f));
+                tvVal.setText(String.format(Locale.US, "%.2fx", pv));
+                showHud("Speed: " + String.format(Locale.US, "%.2gx", pv));
+            });
+            presetsRow.addView(chip, lp);
+        }
+
+        root.findViewById(R.id.btnSpeedReset).setOnClickListener(v -> {
+            currentSpeed = 1.0f;
+            if (mMediaPlayer != null) mMediaPlayer.setRate(1.0f);
+            prefs.setDefaultSpeed(1.0f);
+            sb.setProgress(15);
+            tvVal.setText("1.00x");
+            showHud("Speed: 1.0x");
+        });
+
+        bs.setOnDismissListener(d2 -> scheduleHide());
+        bs.show();
     }
 
     private void showSleepDialog() {
-        String[] mins = {"Off", "15 min", "30 min", "60 min"};
+        String[] mins = {"Off", "15 min", "30 min", "60 min", "End of current video"};
         new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
                 .setTitle("Sleep Timer")
                 .setItems(mins, (d, w) -> {
                     handler.removeCallbacks(sleepStopRun);
-                    if (w > 0) {
+                    sleepAtEnd = false;
+                    if (w == 4) {
+                        sleepAtEnd = true;
+                        showHud("Sleep after this video");
+                    } else if (w > 0) {
                         int mVal = new int[]{0, 15, 30, 60}[w];
                         handler.postDelayed(sleepStopRun, mVal * 60000L);
                         showHud("Sleep in " + mVal + " min");
-                    } else showHud("Sleep Timer Off");
+                    } else {
+                        showHud("Sleep Timer Off");
+                    }
                 }).show();
     }
 
@@ -865,7 +1157,7 @@ public class PlayerActivity extends AppCompatActivity {
         String[] dl = {"-500 ms", "-100 ms", "0 ms", "+100 ms", "+500 ms"};
         long[] dv = {-500, -100, 0, 100, 500};
         new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
-                .setTitle("Subtitle Synchronization")
+                .setTitle("Subtitle Sync (" + subDelayMs + " ms)")
                 .setItems(dl, (d, k) -> {
                     subDelayMs = dv[k] == 0 ? 0 : subDelayMs + dv[k];
                     if (mMediaPlayer != null) mMediaPlayer.setSpuDelay(subDelayMs * 1000L);
@@ -898,11 +1190,14 @@ public class PlayerActivity extends AppCompatActivity {
         p[0] = "Off (Flat)";
         for (int i = 0; i < c; i++) p[i + 1] = MediaPlayer.Equalizer.getPresetName(i);
         new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
-                .setTitle("Equalizer")
-                .setItems(p, (d, w) -> {
+                .setTitle("10-Band Equalizer")
+                .setSingleChoiceItems(p, eqPresetIndex, (d, w) -> {
+                    eqPresetIndex = w;
                     if (mMediaPlayer != null) mMediaPlayer.setEqualizer(w == 0 ? null : MediaPlayer.Equalizer.createFromPreset(w - 1));
                     showHud("EQ: " + p[w]);
-                }).show();
+                    d.dismiss();
+                })
+                .setNegativeButton("Close", null).show();
     }
 
     private void cycleAspectRatio() {
@@ -999,16 +1294,24 @@ public class PlayerActivity extends AppCompatActivity {
             @Override public boolean onDoubleTap(MotionEvent e) {
                 if (isLocked || !prefs.isGestureDblTap() || mMediaPlayer == null) return true;
                 float x = e.getX(), w = mVideoLayout.getWidth();
-                long step = prefs.getSeekSec() * 1000L, cur = mMediaPlayer.getTime();
+                long step = prefs.getSeekSec() * 1000L;
+                long now = SystemClock.elapsedRealtime();
+                long basePos = (expectedSeekTargetMs >= 0 && now < ignoreStaleTimeUntilMs) ? expectedSeekTargetMs : mMediaPlayer.getTime();
                 if (x < w * 0.35f) {
-                    long tgt = Math.max(0, cur - step);
+                    if (now < dblTapExpireAt && dblTapDir == -1) dblTapAccumMs += step;
+                    else { dblTapDir = -1; dblTapAccumMs = step; }
+                    dblTapExpireAt = now + 750L;
+                    long tgt = Math.max(0, basePos - step);
                     seekToPosition(tgt);
-                    showSeekHud(tgt, -step);
+                    showSideSeekHud(false, "-" + (dblTapAccumMs / 1000L) + "s");
                 } else if (x > w * 0.65f) {
+                    if (now < dblTapExpireAt && dblTapDir == 1) dblTapAccumMs += step;
+                    else { dblTapDir = 1; dblTapAccumMs = step; }
+                    dblTapExpireAt = now + 750L;
                     long maxL = Math.max(totalLen, mMediaPlayer.getLength());
-                    long tgt = maxL > 0 ? Math.min(maxL, cur + step) : cur + step;
+                    long tgt = maxL > 0 ? Math.min(maxL, basePos + step) : basePos + step;
                     seekToPosition(tgt);
-                    showSeekHud(tgt, step);
+                    showSideSeekHud(true, "+" + (dblTapAccumMs / 1000L) + "s");
                 } else {
                     if (mMediaPlayer.isPlaying()) {
                         mMediaPlayer.pause();
@@ -1034,7 +1337,7 @@ public class PlayerActivity extends AppCompatActivity {
         findViewById(R.id.touchOverlay).setOnTouchListener(new View.OnTouchListener() {
             float sx, sy, sb;
             int sv, mode = 0;
-            long startTimePos = 0;
+            long startTimePos = 0, lastSwipeTarget = 0;
 
             @Override public boolean onTouch(View v, MotionEvent e) {
                 sgd.onTouchEvent(e);
@@ -1054,6 +1357,7 @@ public class PlayerActivity extends AppCompatActivity {
                     float b = getWindow().getAttributes().screenBrightness;
                     sb = b < 0 ? 0.5f : b;
                     startTimePos = mMediaPlayer.getTime();
+                    lastSwipeTarget = startTimePos;
                 } else if (e.getAction() == MotionEvent.ACTION_MOVE) {
                     float dx = e.getX() - sx, dy = sy - e.getY();
                     if (mode == 0 && (Math.abs(dx) > 28 || Math.abs(dy) > 22)) {
@@ -1078,14 +1382,18 @@ public class PlayerActivity extends AppCompatActivity {
                         am.setStreamVolume(AudioManager.STREAM_MUSIC, nv, 0);
                         showVerticalHud(true, (int) ((nv / (float) mv) * 100), showOnLeft);
                     } else if (mode == 3) {
-                        long dt = (long) ((dx / w) * spanMs), maxL = Math.max(0, mMediaPlayer.getLength());
-                        long target = maxL > 0 ? Math.max(0, Math.min(maxL, startTimePos + dt)) : Math.max(0, startTimePos + dt);
-                        showSeekHud(target, target - startTimePos);
+                        long dt = (long) ((dx / w) * spanMs), maxL = Math.max(totalLen, mMediaPlayer.getLength());
+                        lastSwipeTarget = maxL > 0 ? Math.max(0, Math.min(maxL, startTimePos + dt)) : Math.max(0, startTimePos + dt);
+                        showSeekHud(lastSwipeTarget, lastSwipeTarget - startTimePos);
+                        long now = SystemClock.elapsedRealtime();
+                        if (now - lastLiveSeekMs >= 110L) {
+                            lastLiveSeekMs = now;
+                            fastSeekTo(lastSwipeTarget, true);
+                        }
                     }
                 } else if (e.getAction() == MotionEvent.ACTION_UP) {
                     if (mode == 3) {
-                        long dt = (long) (((e.getX() - sx) / w) * spanMs);
-                        seekToPosition(Math.max(0, startTimePos + dt));
+                        fastSeekTo(lastSwipeTarget, true);
                     }
                     if (mode != 0) {
                         handler.removeCallbacks(hideHudRun);
@@ -1095,6 +1403,23 @@ public class PlayerActivity extends AppCompatActivity {
                 return true;
             }
         });
+    }
+
+    private void showSideSeekHud(boolean right, String text) {
+        handler.removeCallbacks(hideHudRun);
+        verticalHudPill.setVisibility(View.GONE);
+        seekHudContainer.setVisibility(View.GONE);
+        tvGestureHud.setVisibility(View.GONE);
+        if (right) {
+            tvLeftSeekHud.setVisibility(View.GONE);
+            tvRightSeekHud.setText(text);
+            tvRightSeekHud.setVisibility(View.VISIBLE);
+        } else {
+            tvRightSeekHud.setVisibility(View.GONE);
+            tvLeftSeekHud.setText(text);
+            tvLeftSeekHud.setVisibility(View.VISIBLE);
+        }
+        handler.postDelayed(hideHudRun, 750);
     }
 
     private void showVerticalHud(boolean isVol, int pct, boolean showOnLeft) {
@@ -1109,6 +1434,8 @@ public class PlayerActivity extends AppCompatActivity {
         verticalHudPill.setVisibility(View.VISIBLE);
         seekHudContainer.setVisibility(View.GONE);
         tvGestureHud.setVisibility(View.GONE);
+        tvLeftSeekHud.setVisibility(View.GONE);
+        tvRightSeekHud.setVisibility(View.GONE);
         tvVerticalPercent.setText(pct + "%");
         ivVerticalIcon.setImageResource(isVol ? R.drawable.ic_volume : R.drawable.ic_brightness);
         int trackH = verticalTrackBox.getHeight();
@@ -1124,6 +1451,8 @@ public class PlayerActivity extends AppCompatActivity {
         seekHudContainer.setVisibility(View.VISIBLE);
         verticalHudPill.setVisibility(View.GONE);
         tvGestureHud.setVisibility(View.GONE);
+        tvLeftSeekHud.setVisibility(View.GONE);
+        tvRightSeekHud.setVisibility(View.GONE);
         tvSeekTarget.setText(fmt(targetMs));
         tvSeekDelta.setText("[" + (deltaMs >= 0 ? "+" : "-") + fmt(Math.abs(deltaMs)) + "]");
         handler.postDelayed(hideHudRun, 800);
@@ -1141,6 +1470,8 @@ public class PlayerActivity extends AppCompatActivity {
         tvGestureHud.setVisibility(View.VISIBLE);
         verticalHudPill.setVisibility(View.GONE);
         seekHudContainer.setVisibility(View.GONE);
+        tvLeftSeekHud.setVisibility(View.GONE);
+        tvRightSeekHud.setVisibility(View.GONE);
         handler.postDelayed(hideHudRun, 800);
     }
 

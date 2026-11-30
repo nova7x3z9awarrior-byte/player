@@ -1,16 +1,16 @@
 <resources>
     <style name="AppTheme" parent="Theme.MaterialComponents.DayNight.NoActionBar">
         <item name="colorPrimary">#3B82F6</item>
-        <item name="colorPrimaryDark">#111317</item>
-        <item name="colorAccent">#64B5F6</item>
-        <item name="android:windowBackground">#111317</item>
-        <item name="android:statusBarColor">#111317</item>
-        <item name="android:navigationBarColor">#16181D</item>
+        <item name="colorPrimaryDark">#0C0E12</item>
+        <item name="colorAccent">#60A5FA</item>
+        <item name="android:windowBackground">#0C0E12</item>
+        <item name="android:statusBarColor">#0C0E12</item>
+        <item name="android:navigationBarColor">#11141B</item>
     </style>
 
     <style name="PlayerTheme" parent="Theme.MaterialComponents.NoActionBar">
         <item name="colorPrimary">#3B82F6</item>
-        <item name="colorAccent">#64B5F6</item>
+        <item name="colorAccent">#60A5FA</item>
         <item name="android:windowBackground">#000000</item>
         <item name="android:windowFullscreen">true</item>
         <item name="android:statusBarColor">@android:color/transparent</item>

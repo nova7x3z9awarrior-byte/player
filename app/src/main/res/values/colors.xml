@@ -1,8 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="nexa_bg">#111317</color>
+    <color name="nexa_bg">#0C0E12</color>
+    <color name="nexa_surface">#141720</color>
+    <color name="nexa_surface_elevated">#1A1E29</color>
+    <color name="nexa_border">#242A38</color>
     <color name="nexa_blue">#3B82F6</color>
-    <color name="nexa_blue_light">#64B5F6</color>
+    <color name="nexa_blue_light">#60A5FA</color>
+    <color name="nexa_text_primary">#F3F4F6</color>
+    <color name="nexa_text_secondary">#9CA3AF</color>
+    <color name="nexa_text_muted">#6B7280</color>
     <color name="player_panel_bg">#EB1E1F23</color>
     <color name="player_divider">#2EFFFFFF</color>
 </resources>

@@ -1,6 +1,80 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent" android:background="#111317" android:orientation="vertical">
-    <LinearLayout android:layout_width="match_parent" android:layout_height="48dp" android:gravity="center_vertical" android:orientation="horizontal" android:paddingHorizontal="10dp"><ImageView android:id="@+id/btnSettingsBack" android:layout_width="34dp" android:layout_height="34dp" android:padding="5dp" android:src="@drawable/ic_back" /><TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginStart="8dp" android:layout_weight="1" android:text="Settings" android:textColor="#FFFFFF" android:textSize="18sp" android:textStyle="bold" /><TextView android:id="@+id/btnResetSettings" android:layout_width="wrap_content" android:layout_height="wrap_content" android:padding="8dp" android:text="Reset" android:textColor="#FF5252" android:textSize="13sp" android:textStyle="bold" /></LinearLayout>
-    <EditText android:id="@+id/etSearchSettings" android:layout_width="match_parent" android:layout_height="38dp" android:layout_marginHorizontal="14dp" android:layout_marginBottom="6dp" android:background="@drawable/bg_card_dark" android:hint="Search settings..." android:paddingHorizontal="12dp" android:textColor="#FFFFFF" android:textColorHint="#8E959E" android:textSize="13sp" />
-    <ScrollView android:layout_width="match_parent" android:layout_height="match_parent"><LinearLayout android:id="@+id/settingsContainer" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:paddingHorizontal="12dp" android:paddingBottom="24dp" /></ScrollView>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/settingsRoot"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#0C0E12"
+    android:orientation="vertical">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="56dp"
+        android:background="#11141B"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingHorizontal="12dp">
+
+        <ImageView
+            android:id="@+id/btnSettingsBack"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/cd_back"
+            android:padding="8dp"
+            android:src="@drawable/ic_back" />
+
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:layout_weight="1"
+            android:text="Settings"
+            android:textColor="#F3F4F6"
+            android:textSize="18.5sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/btnResetSettings"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:background="?attr/selectableItemBackground"
+            android:padding="10dp"
+            android:text="Reset"
+            android:textColor="#F87171"
+            android:textSize="13.5sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:background="#1E232E" />
+
+    <EditText
+        android:id="@+id/etSearchSettings"
+        android:layout_width="match_parent"
+        android:layout_height="42dp"
+        android:layout_marginHorizontal="14dp"
+        android:layout_marginTop="10dp"
+        android:layout_marginBottom="6dp"
+        android:background="@drawable/bg_card_dark"
+        android:hint="Search settings..."
+        android:inputType="text"
+        android:paddingHorizontal="14dp"
+        android:textColor="#F3F4F6"
+        android:textColorHint="#6B7280"
+        android:textSize="13.5sp" />
+
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="match_parent">
+
+        <LinearLayout
+            android:id="@+id/settingsContainer"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingHorizontal="12dp"
+            android:paddingBottom="28dp" />
+    </ScrollView>
 </LinearLayout>

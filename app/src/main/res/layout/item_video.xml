@@ -1,17 +1,154 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/videoRowRoot" android:layout_width="match_parent" android:layout_height="wrap_content" android:background="?attr/selectableItemBackground" android:gravity="center_vertical" android:orientation="horizontal" android:paddingStart="12dp" android:paddingEnd="6dp" android:paddingVertical="7dp">
-    <RelativeLayout android:layout_width="110dp" android:layout_height="62dp" android:background="#1C1E24">
-        <ImageView android:id="@+id/ivThumb" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="centerCrop" />
-        <TextView android:id="@+id/tvBadgeNew" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_margin="4dp" android:background="@drawable/bg_badge_new" android:paddingHorizontal="4dp" android:paddingVertical="1dp" android:text="NEW" android:textColor="#FFFFFF" android:textSize="8.5sp" android:textStyle="bold" />
-        <FrameLayout android:id="@+id/thumbProgressTrack" android:layout_width="match_parent" android:layout_height="3dp" android:layout_alignParentBottom="true" android:background="#55000000" android:visibility="gone"><View android:id="@+id/thumbProgressFill" android:layout_width="0dp" android:layout_height="match_parent" android:background="#3B82F6" /></FrameLayout>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/videoRowRoot"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginHorizontal="12dp"
+    android:layout_marginVertical="4dp"
+    android:background="@drawable/bg_card_dark"
+    android:foreground="?attr/selectableItemBackground"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:paddingStart="8dp"
+    android:paddingTop="8dp"
+    android:paddingEnd="4dp"
+    android:paddingBottom="8dp">
+
+    <RelativeLayout
+        android:id="@+id/thumbContainer"
+        android:layout_width="124dp"
+        android:layout_height="70dp"
+        android:background="#1D2230">
+
+        <ImageView
+            android:id="@+id/ivThumb"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:contentDescription="@null"
+            android:scaleType="centerCrop" />
+
+        <TextView
+            android:id="@+id/tvBadgeNew"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_margin="5dp"
+            android:background="@drawable/bg_badge_new"
+            android:paddingHorizontal="5dp"
+            android:paddingVertical="1dp"
+            android:text="NEW"
+            android:textColor="#FFFFFF"
+            android:textSize="8.5sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/tvThumbDuration"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_alignParentEnd="true"
+            android:layout_alignParentBottom="true"
+            android:layout_marginEnd="5dp"
+            android:layout_marginBottom="6dp"
+            android:background="@drawable/bg_duration_pill"
+            android:paddingHorizontal="5dp"
+            android:paddingVertical="1dp"
+            android:text="00:00"
+            android:textColor="#FFFFFF"
+            android:textSize="10sp"
+            android:textStyle="bold" />
+
+        <FrameLayout
+            android:id="@+id/thumbProgressTrack"
+            android:layout_width="match_parent"
+            android:layout_height="3dp"
+            android:layout_alignParentBottom="true"
+            android:background="#66000000"
+            android:visibility="gone">
+
+            <View
+                android:id="@+id/thumbProgressFill"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:background="#3B82F6" />
+        </FrameLayout>
     </RelativeLayout>
-    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginStart="12dp" android:layout_weight="1" android:orientation="vertical">
-        <TextView android:id="@+id/tvVideoTitle" android:layout_width="match_parent" android:layout_height="wrap_content" android:ellipsize="end" android:maxLines="2" android:textColor="#E5E7EB" android:textSize="13.5sp" />
-        <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:gravity="center_vertical" android:orientation="horizontal">
-            <TextView android:id="@+id/tvVideoMeta" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="00:00" android:textColor="#9CA3AF" android:textSize="11.5sp" />
-            <TextView android:id="@+id/tvBadgeSrt" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="6dp" android:background="@drawable/bg_badge_srt" android:paddingHorizontal="4dp" android:text="SRT" android:textColor="#FFFFFF" android:textSize="8.5sp" android:textStyle="bold" android:visibility="gone" />
-            <TextView android:id="@+id/tvBadge4k" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="4dp" android:background="@drawable/bg_badge_4k" android:paddingHorizontal="4dp" android:text="4K" android:textColor="#FFFFFF" android:textSize="8.5sp" android:textStyle="bold" android:visibility="gone" />
+
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="12dp"
+        android:layout_weight="1"
+        android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/tvVideoTitle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:maxLines="2"
+            android:textColor="#F3F4F6"
+            android:textSize="13.5sp"
+            android:textStyle="bold" />
+
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="5dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/tvVideoMeta"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="0 MB"
+                android:textColor="#9CA3AF"
+                android:textSize="11.5sp" />
+
+            <TextView
+                android:id="@+id/tvBadgeSrt"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="6dp"
+                android:background="@drawable/bg_badge_srt"
+                android:paddingHorizontal="4dp"
+                android:paddingVertical="1dp"
+                android:text="SRT"
+                android:textColor="#FFFFFF"
+                android:textSize="8.5sp"
+                android:textStyle="bold"
+                android:visibility="gone" />
+
+            <TextView
+                android:id="@+id/tvBadge4k"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="4dp"
+                android:background="@drawable/bg_badge_4k"
+                android:paddingHorizontal="4dp"
+                android:paddingVertical="1dp"
+                android:text="4K"
+                android:textColor="#FFFFFF"
+                android:textSize="8.5sp"
+                android:textStyle="bold"
+                android:visibility="gone" />
+
+            <ImageView
+                android:id="@+id/ivFavStar"
+                android:layout_width="13dp"
+                android:layout_height="13dp"
+                android:layout_marginStart="5dp"
+                android:contentDescription="@null"
+                android:src="@drawable/ic_fav"
+                android:visibility="gone" />
         </LinearLayout>
     </LinearLayout>
-    <ImageView android:id="@+id/btnMoreVideo" android:layout_width="32dp" android:layout_height="34dp" android:padding="6dp" android:src="@drawable/ic_more" />
+
+    <ImageView
+        android:id="@+id/btnMoreVideo"
+        android:layout_width="40dp"
+        android:layout_height="40dp"
+        android:background="?attr/selectableItemBackgroundBorderless"
+        android:contentDescription="Video options"
+        android:padding="9dp"
+        android:src="@drawable/ic_more" />
 </LinearLayout>
